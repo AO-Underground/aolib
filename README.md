@@ -52,3 +52,9 @@ share one version. From a clean `main` that matches `origin/main`:
 This sets the version (moving the Go module to `/vN` on a major bump), runs
 every CI check, commits, and tags `vX.Y.Z` and `go/vX.Y.Z` locally, then prints
 the push and publish commands.
+
+Publishing the GitHub release for `vX.Y.Z` triggers
+`.github/workflows/publish-crates.yml`, which publishes the Rust crate to
+crates.io when that version is not there yet (using the repository's
+`CARGO_REGISTRY_TOKEN` secret). The workflow can also be run manually from the
+Actions tab; it skips versions that are already published.

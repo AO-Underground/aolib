@@ -207,6 +207,21 @@ decode both wire forms for every shared vector, assert they match, and
 re-encode to the pinned bytes; the coverage test proves the generated dispatch
 tables equal the packet schemas in `spec/` exactly.
 
+### Publishing
+
+Publishing the GitHub release for a `vX.Y.Z` tag triggers
+[`.github/workflows/publish-crates.yml`](../.github/workflows/publish-crates.yml),
+which publishes the crate to crates.io unless that version is already there.
+For a local publish from a tagged, clean checkout:
+
+```sh
+cargo login   # once per machine
+cargo publish
+```
+
+crates.io versions are immutable: if a release is wrong, yank it
+(`cargo yank --version X.Y.Z`) and publish the next version.
+
 ## License
 
 MIT
