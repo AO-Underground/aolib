@@ -13,6 +13,10 @@ categories = ["network-programming", "parser-implementations", "encoding"]
 name = "aolib"
 path = "src/lib.rs"
 
+[[bin]]
+name = "aolib-gen"
+path = "src/bin/aolib-gen/main.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
