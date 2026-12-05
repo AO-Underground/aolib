@@ -1,6 +1,6 @@
 [package]
 name = "aolib"
-version = "2.6.5"
+version = "2.6.6"
 edition = "2021"
 rust-version = "1.75"
 description = "Attorney Online 2 wire protocol: schema-generated packets, FantaCode and JSON codecs, sessions, and custom packets."
