@@ -17,6 +17,7 @@
 #![forbid(unsafe_code)]
 
 mod codecs;
+pub mod custom;
 pub mod decode;
 pub mod encode;
 pub mod error;
@@ -29,6 +30,10 @@ pub mod wire;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
+pub use custom::{
+    decode_custom, encode_custom, register_packet, unregister_packet, FantaDecode, FantaEncode,
+    FantaForm, JsonDecode, JsonEncode, JsonForm, PacketOptions,
+};
 pub use decode::{decode_value, decode_with_schema, read_header};
 pub use encode::{encode_value, encode_with_schema};
 pub use error::Error;
