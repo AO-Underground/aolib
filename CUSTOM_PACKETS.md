@@ -3,8 +3,8 @@
 aolib gives you a **supported way to add your own packet** (a new `$header`) or
 your own fields **without forking the spec** and **without corrupting the wire
 for everyone else**. This doc is the "how do I do whatever I want" guide. It
-crosses both bindings ([Go](go/EXTENDING.md) and
-[TypeScript](ts/EXTENDING.md)) and explains *why* each option is safe, so you
+crosses the bindings ([Go](go/EXTENDING.md), [TypeScript](ts/EXTENDING.md) and
+[Rust](rust/EXTENDING.md)) and explains *why* each option is safe, so you
 can pick the one that matches your feature.
 
 ---
@@ -298,6 +298,23 @@ sees a `GP` frame.
 - **FantaCode is the fragile half.** Prefer schema-driven (2a) or JSON-only (2b);
   only hand-write a `fanta` form (2c) when you must, and escape every
   metacharacter.
+
+## Rust
+
+The Rust binding exposes the same three options:
+
+- **Extras**: `packet.extras` is a `serde_json::Map<String, Value>` serialized
+  as `$extras` (JSON-only, sorted, collision-checked).
+- **Custom packets**: `register_packet(header, PacketOptions::schema(schema))`
+  for schema-driven packets, `PacketOptions::json_only()` for JSON-only, and
+  `PacketOptions { fanta: Some(FantaForm { .. }), json: Some(JsonForm { .. }) }`
+  for explicit forms. Send with `session.send_custom(&packet)`, receive with
+  `session.on_custom(header, |packet| { .. })`, or call `encode_custom` /
+  `decode_custom` directly.
+- **Rules unchanged**: spec headers are rejected, the registry is global, and
+  JSON-only packets error in FantaCode mode.
+
+See [rust/EXTENDING.md](rust/EXTENDING.md) for full snippets.
 
 ## Further reading
 

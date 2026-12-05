@@ -16,6 +16,7 @@ them from `spec/`, so the schema is the one place the protocol changes.
 - `go/`: Go implementation (`github.com/AO-Underground/aolib/go/v2`), generated
   from `spec/`.
 - `ts/`: TypeScript implementation (npm `aolib-ts`), generated from `spec/`.
+- `rust/`: Rust implementation (crate `aolib`), generated from `spec/`.
 - `conformance/`: language-neutral interop vectors every binding must satisfy.
 
 ## Staying in sync
@@ -41,8 +42,8 @@ codec facility rather than adding them to `spec/`.
 
 ## Releasing
 
-`spec/`, `ts/` (npm `aolib-ts`) and `go/` (Go module) share one version. From a
-clean `main` that matches `origin/main`:
+`spec/`, `ts/` (npm `aolib-ts`), `go/` (Go module) and `rust/` (crate `aolib`)
+share one version. From a clean `main` that matches `origin/main`:
 
 ```sh
 ./release.sh X.Y.Z
