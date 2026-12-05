@@ -22,6 +22,15 @@ impl WireMode {
     }
 }
 
+/// Which side receives a packet on the wire (`x-receiver`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Receiver {
+    /// Carried server -> client.
+    Client,
+    /// Carried client -> server.
+    Server,
+}
+
 /// Frames positional args as `HEADER#a#b#%` (`HEADER#%` when there are none).
 ///
 /// The trailing `%` is the spec-canonical terminator.
