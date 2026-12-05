@@ -40,13 +40,23 @@ jobs:
             exit 1
           fi
 
-          status=$(curl -s -o /dev/null -w '%{http_code}' "https://crates.io/api/v1/crates/aolib/$version")
-          if [ "$status" = "200" ]; then
-            echo "aolib $version is already on crates.io; skipping publish"
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H 'User-Agent: aolib-release-workflow (https://github.com/AO-Underground/aolib)' \
+            "https://crates.io/api/v1/crates/aolib/$version")
+          case "$status" in
+            200)
+              echo "aolib $version is already on crates.io; skipping publish"
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+              ;;
+            404)
+              echo "aolib $version is not on crates.io yet; publishing"
+              echo "already_published=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::crates.io API returned HTTP $status for aolib $version"
+              exit 1
+              ;;
+          esac
 
       - name: Test
         if: steps.check.outputs.already_published == 'false'
