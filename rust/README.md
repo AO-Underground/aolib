@@ -17,7 +17,20 @@ so all bindings emit and accept identical wire data.
 
 ## Using it
 
-Until the crate is published to crates.io, point Cargo at the repository:
+Install from crates.io:
+
+```sh
+cargo add aolib
+```
+
+or in `Cargo.toml`:
+
+```toml
+[dependencies]
+aolib = "2.6.6"
+```
+
+To track unreleased `main`, point Cargo at the repository:
 
 ```toml
 [dependencies]
