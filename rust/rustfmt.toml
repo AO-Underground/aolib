@@ -1,0 +1,4 @@
+edition = "2021"
+# Generated code is committed and diffed byte-for-byte in CI (Linux), so the
+# formatter must not emit platform-native line endings on Windows.
+newline_style = "Unix"

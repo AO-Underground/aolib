@@ -1,0 +1,18 @@
+[package]
+name = "aolib"
+version = "2.6.5"
+edition = "2021"
+rust-version = "1.75"
+description = "Attorney Online 2 wire protocol: schema-generated packets, FantaCode and JSON codecs, sessions, and custom packets."
+license = "MIT"
+repository = "https://github.com/AO-Underground/aolib"
+keywords = ["attorney-online", "ao2", "protocol", "fantacode"]
+categories = ["network-programming", "parser-implementations", "encoding"]
+
+[lib]
+name = "aolib"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
