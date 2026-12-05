@@ -10,7 +10,11 @@
 //! ```ignore
 //! use aolib::{packets::MSToClient, WireMode};
 //!
-//! let packet: MSToClient = aolib::decode("MS#Phoenix#normal#Objection!#def#1#%").unwrap();
+//! let packet: MSToClient = aolib::decode(
+//!     "MS#1##Phoenix#normal#Gotcha!#pro##0#2#0#0#0#0#0#2#Nick#-1###0&0#0&0#0#0#0#0####0#realization|custom|realize.wav#%",
+//! )
+//! .unwrap();
+//! assert_eq!(packet.message, "Gotcha!");
 //! let wire = aolib::encode(&packet, WireMode::Fanta).unwrap();
 //! ```
 
@@ -25,6 +29,7 @@ pub mod fanta;
 #[allow(clippy::all, dead_code)]
 pub mod generated;
 pub mod schema;
+pub mod session;
 pub mod wire;
 
 use serde::de::DeserializeOwned;
@@ -40,6 +45,10 @@ pub use error::Error;
 pub use fanta::{escape_fanta, unescape_fanta};
 pub use generated::packets;
 pub use generated::{enums::*, types::*};
+pub use session::{
+    DecodeErrorHook, EncodeErrorHook, HandlerErrorHook, MalformedFrameHook, Session, SessionConfig,
+    UnhandledHook, UnknownHeaderHook,
+};
 pub use wire::{Receiver, WireMode};
 
 /// JSON keys a packet's schema does not define; FantaCode never carries them.
