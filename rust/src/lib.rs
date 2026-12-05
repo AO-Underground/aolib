@@ -20,6 +20,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod charini;
 mod codecs;
 pub mod custom;
 pub mod decode;
@@ -30,11 +31,13 @@ pub mod fanta;
 pub mod generated;
 pub mod schema;
 pub mod session;
+pub mod ticks;
 pub mod wire;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
+pub use charini::{parse_char_ini, CharEmote, CharIni, CharIniOptions};
 pub use custom::{
     decode_custom, encode_custom, register_packet, unregister_packet, FantaDecode, FantaEncode,
     FantaForm, JsonDecode, JsonEncode, JsonForm, PacketOptions,
@@ -49,6 +52,7 @@ pub use session::{
     DecodeErrorHook, EncodeErrorHook, HandlerErrorHook, MalformedFrameHook, Session, SessionConfig,
     UnhandledHook, UnknownHeaderHook,
 };
+pub use ticks::{ms_to_ticks, ticks_to_ms, TICK_MS};
 pub use wire::{Receiver, WireMode};
 
 /// JSON keys a packet's schema does not define; FantaCode never carries them.
