@@ -19,6 +19,10 @@ ts_version() {
 	sed -nE 's/^  "version": "([^"]+)",?$/\1/p' ts/package.json | head -n 1
 }
 
+rust_version() {
+	sed -nE 's/^version = "([^"]+)"$/\1/p' rust/Cargo.toml | head -n 1
+}
+
 go_module() {
 	awk '$1 == "module" { print $2; exit }' go/go.mod
 }
@@ -29,13 +33,15 @@ module_for() {
 }
 
 check_versions() {
-	local v want have
+	local v want have rv
 	v=$(ts_version)
 	[ -n "$v" ] || die "no version in ts/package.json"
 	want=$(module_for "${v%%.*}")
 	have=$(go_module)
 	[ "$have" = "$want" ] || die "go/go.mod is $have but ts/package.json is $v, which needs $want"
-	echo "versions ok: $v, $have"
+	rv=$(rust_version)
+	[ "$rv" = "$v" ] || die "rust/Cargo.toml is $rv but ts/package.json is $v"
+	echo "versions ok: $v, $have, rust $rv"
 }
 
 # semver_gt A B: true when A > B (X.Y.Z only).
@@ -93,6 +99,14 @@ run_checks() {
 		bun run codegen >/dev/null
 		./scripts/pack-smoke.sh
 	)
+	(
+		cd rust
+		cargo fmt --check
+		cargo clippy --all-targets -- -D warnings
+		cargo test
+		cargo run --quiet --bin aolib-gen -- -meta ../spec -out src/generated
+		cargo fmt --all
+	)
 	[ "$(tree_state)" = "$before" ] || die "formatting or codegen changed files; regenerate and commit them first"
 	check_versions
 }
@@ -125,6 +139,9 @@ release() {
 	released=0
 	trap 'if [ "$released" = 0 ]; then echo "release: failed; restoring tracked files" >&2; git checkout -- .; fi' EXIT
 	sed_inplace ts/package.json -e "s/^  \"version\": \"[^\"]+\"/  \"version\": \"$version\"/"
+	sed_inplace rust/Cargo.toml -e "s/^version = \"[^\"]+\"/version = \"$version\"/"
+	# Keep Cargo.lock's own package version in step before the tree-state guard.
+	(cd rust && cargo metadata --format-version 1 >/dev/null)
 	set_go_module "$(module_for "${version%%.*}")"
 	run_checks
 
