@@ -17,19 +17,19 @@ die() {
 }
 
 ts_version() {
-	sed -nE 's/^  "version": "([^"]+)",?$/\1/p' ts/package.json | head -n 1
+	tr -d '\r' < ts/package.json | sed -nE 's/^  "version": "([^"]+)",?$/\1/p' | head -n 1
 }
 
 rust_version() {
-	sed -nE 's/^version = "([^"]+)"$/\1/p' rust/Cargo.toml | head -n 1
+	tr -d '\r' < rust/Cargo.toml | sed -nE 's/^version = "([^"]+)"$/\1/p' | head -n 1
 }
 
 python_version() {
-	sed -nE 's/^version = "([^"]+)"$/\1/p' python/pyproject.toml | head -n 1
+	tr -d '\r' < python/pyproject.toml | sed -nE 's/^version = "([^"]+)"$/\1/p' | head -n 1
 }
 
 cpp_version() {
-	sed -nE 's/^    VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' cpp/CMakeLists.txt | head -n 1
+	tr -d '\r' < cpp/CMakeLists.txt | sed -nE 's/^    VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | head -n 1
 }
 
 go_module() {

@@ -1,0 +1,3 @@
+# Normalize line endings in the repository: store LF, check out LF everywhere.
+# The generated code and release tooling compare bytes, so CRLF drift breaks CI.
+* text=auto eol=lf

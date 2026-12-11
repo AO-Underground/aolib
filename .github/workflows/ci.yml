@@ -23,7 +23,7 @@ jobs:
         run: |
           ./format.sh >/dev/null
           git diff --exit-code || { echo "::error::spec JSON is not formatted; run spec/format.sh"; exit 1; }
-      - name: Go module major matches ts/package.json
+      - name: Versions agree across bindings
         run: ./release.sh --check
 
   go:
@@ -102,7 +102,7 @@ jobs:
 
   python:
     name: aolib-python (${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
