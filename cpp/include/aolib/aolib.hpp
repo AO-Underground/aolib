@@ -6,7 +6,7 @@
 // and the char.ini parser.
 #pragma once
 
-#define AOLIB_CPP_VERSION "2.6.1"
+#define AOLIB_CPP_VERSION "2.6.7"
 
 #include "aolib/error.hpp"
 #include "aolib/fanta.hpp"

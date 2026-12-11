@@ -17,6 +17,8 @@ them from `spec/`, so the schema is the one place the protocol changes.
   from `spec/`.
 - `ts/`: TypeScript implementation (npm `aolib-ts`), generated from `spec/`.
 - `rust/`: Rust implementation (crate `aolib`), generated from `spec/`.
+- `python/`: Python implementation (PyPI `aolib`), generated from `spec/`.
+- `cpp/`: C++ implementation (`aolib-cpp`), generated from `spec/`.
 - `conformance/`: language-neutral interop vectors every binding must satisfy.
 
 ## Staying in sync
@@ -42,19 +44,25 @@ codec facility rather than adding them to `spec/`.
 
 ## Releasing
 
-`spec/`, `ts/` (npm `aolib-ts`), `go/` (Go module) and `rust/` (crate `aolib`)
-share one version. From a clean `main` that matches `origin/main`:
+`spec/`, `ts/` (npm `aolib-ts`), `go/` (Go module), `rust/` (crate `aolib`),
+`python/` (PyPI `aolib`) and `cpp/` share one version. From a clean `main` that
+matches `origin/main`:
 
 ```sh
 ./release.sh X.Y.Z
 ```
 
-This sets the version (moving the Go module to `/vN` on a major bump), runs
-every CI check, commits, and tags `vX.Y.Z` and `go/vX.Y.Z` locally, then prints
-the push and publish commands.
+This sets the version in every binding (moving the Go module to `/vN` on a major
+bump), runs every CI check, commits, and tags `vX.Y.Z` and `go/vX.Y.Z` locally,
+then prints the push and publish commands.
 
-Publishing the GitHub release for `vX.Y.Z` triggers
-`.github/workflows/publish-crates.yml`, which publishes the Rust crate to
-crates.io when that version is not there yet (using the repository's
-`CARGO_REGISTRY_TOKEN` secret). The workflow can also be run manually from the
-Actions tab; it skips versions that are already published.
+Publishing the GitHub release for `vX.Y.Z` triggers two workflows, both of which
+skip versions that are already on the registry and can also be run manually from
+the Actions tab:
+
+- `.github/workflows/publish-crates.yml` publishes the Rust crate to crates.io
+  (using the repository's `CARGO_REGISTRY_TOKEN` secret).
+- `.github/workflows/publish-pypi.yml` publishes the Python package to PyPI
+  through trusted publishing (OIDC, from the repository's `pypi` environment).
+
+`aolib-ts` is still published by hand with `npm publish` from `ts/`.

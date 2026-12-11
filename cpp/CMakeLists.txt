@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(aolib_cpp
-    VERSION 2.6.1
+    VERSION 2.6.7
     DESCRIPTION "Attorney Online 2 protocol in C++ (aolib-cpp)"
     LANGUAGES CXX)
 

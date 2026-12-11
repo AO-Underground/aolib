@@ -1,8 +1,10 @@
-# aolib-python
+# aolib (Python)
+
+[![PyPI](https://img.shields.io/pypi/v/aolib.svg)](https://pypi.org/project/aolib/)
 
 The Attorney Online 2 protocol in Python, the Python counterpart to
-[`aolib-ts`](../ts) and [`aolib-go`](../go), generated from the canonical
-[`spec/`](../spec) schemas so the three libraries stay in lockstep.
+[`aolib-ts`](../ts), [`aolib-go`](../go) and the Rust crate `aolib`, generated
+from the canonical [`spec/`](../spec) schemas so the libraries stay in lockstep.
 
 It decodes and encodes AO2 packets in both wire forms:
 
@@ -11,17 +13,22 @@ It decodes and encodes AO2 packets in both wire forms:
 - **JSON**: the meta envelope: named fields plus a `$header` const. Enums are
   their string values (`"shown"`, `"def"`), `offset` is an `{x, y}` object.
 
-aolib-python models only the canonical meta protocol. Nonstandard behavior
+`aolib` models only the canonical meta protocol. Nonstandard behavior
 (server extensions, extra packets) is not baked in; servers layer it on
 themselves via `register_packet` / `send_custom` / `on_custom`.
 
 ## Install
 
 ```sh
-pip install -e ".[test]"
+pip install aolib
 ```
 
-Requires Python 3.9+ and [`jsonschema`](https://pypi.org/project/jsonschema/).
+Requires Python 3.9+; [`jsonschema`](https://pypi.org/project/jsonschema/) comes
+with it. To work on the library itself:
+
+```sh
+pip install -e ".[test]"
+```
 
 ## Overview
 

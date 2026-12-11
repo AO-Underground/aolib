@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Release spec/, ts/ (npm aolib-ts) and go/ (Go module) together at one version.
+# Release spec/, ts/ (npm aolib-ts), go/ (Go module), rust/ (crate aolib),
+# python/ (PyPI aolib) and cpp/ together at one version.
 #
 #   ./release.sh X.Y.Z   set the version, run every CI check, commit, and tag
 #                        vX.Y.Z and go/vX.Y.Z locally (pushing is left to you)
-#   ./release.sh --check fail if go/go.mod's major suffix disagrees with
+#   ./release.sh --check fail if any binding's version disagrees with
 #                        ts/package.json (run in CI)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -23,6 +24,14 @@ rust_version() {
 	sed -nE 's/^version = "([^"]+)"$/\1/p' rust/Cargo.toml | head -n 1
 }
 
+python_version() {
+	sed -nE 's/^version = "([^"]+)"$/\1/p' python/pyproject.toml | head -n 1
+}
+
+cpp_version() {
+	sed -nE 's/^    VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' cpp/CMakeLists.txt | head -n 1
+}
+
 go_module() {
 	awk '$1 == "module" { print $2; exit }' go/go.mod
 }
@@ -33,7 +42,7 @@ module_for() {
 }
 
 check_versions() {
-	local v want have rv
+	local v want have rv pv cv
 	v=$(ts_version)
 	[ -n "$v" ] || die "no version in ts/package.json"
 	want=$(module_for "${v%%.*}")
@@ -41,7 +50,11 @@ check_versions() {
 	[ "$have" = "$want" ] || die "go/go.mod is $have but ts/package.json is $v, which needs $want"
 	rv=$(rust_version)
 	[ "$rv" = "$v" ] || die "rust/Cargo.toml is $rv but ts/package.json is $v"
-	echo "versions ok: $v, $have, rust $rv"
+	pv=$(python_version)
+	[ "$pv" = "$v" ] || die "python/pyproject.toml is $pv but ts/package.json is $v"
+	cv=$(cpp_version)
+	[ "$cv" = "$v" ] || die "cpp/CMakeLists.txt is $cv but ts/package.json is $v"
+	echo "versions ok: $v, $have, rust $rv, python $pv, cpp $cv"
 }
 
 # semver_gt A B: true when A > B (X.Y.Z only).
@@ -100,6 +113,11 @@ run_checks() {
 		./scripts/pack-smoke.sh
 	)
 	(
+		cd python
+		python scripts/codegen.py >/dev/null
+		python -m pytest -q
+	)
+	(
 		cd rust
 		cargo fmt --check
 		cargo clippy --all-targets -- -D warnings
@@ -140,6 +158,13 @@ release() {
 	trap 'if [ "$released" = 0 ]; then echo "release: failed; restoring tracked files" >&2; git checkout -- .; fi' EXIT
 	sed_inplace ts/package.json -e "s/^  \"version\": \"[^\"]+\"/  \"version\": \"$version\"/"
 	sed_inplace rust/Cargo.toml -e "s/^version = \"[^\"]+\"/version = \"$version\"/"
+	sed_inplace python/pyproject.toml -e "s/^version = \"[^\"]+\"/version = \"$version\"/"
+	sed_inplace python/aolib/__init__.py -e "s/^__version__ = \"[^\"]+\"/__version__ = \"$version\"/"
+	sed_inplace python/tests/exports_test.py -e "s/aolib.__version__ == \"[^\"]+\"/aolib.__version__ == \"$version\"/"
+	sed_inplace python/tests/test_smoke.py -e "s/aolib.__version__ == \"[^\"]+\"/aolib.__version__ == \"$version\"/"
+	sed_inplace cpp/CMakeLists.txt -e "s/^    VERSION [0-9]+\.[0-9]+\.[0-9]+$/    VERSION $version/"
+	sed_inplace cpp/include/aolib/aolib.hpp -e "s/^#define AOLIB_CPP_VERSION \"[^\"]+\"/#define AOLIB_CPP_VERSION \"$version\"/"
+	sed_inplace cpp/tests/test_main.cpp -e "s/std::string\(\"[0-9]+\.[0-9]+\.[0-9]+\"\)/std::string(\"$version\")/"
 	# Keep Cargo.lock's own package version in step before the tree-state guard.
 	(cd rust && cargo metadata --format-version 1 >/dev/null)
 	set_go_module "$(module_for "${version%%.*}")"
@@ -157,7 +182,12 @@ Tagged v$version and go/v$version on $(git rev-parse --short HEAD). To publish:
   git push origin main v$version go/v$version
   (cd ts && npm publish)
 
-Then write the release notes on the GitHub release for v$version.
+Then publish the GitHub release for v$version: it triggers publish-crates.yml
+(crates.io) and publish-pypi.yml (PyPI), both of which skip versions already
+published. To publish by hand instead:
+
+  (cd python && python -m build && twine upload dist/*)
+  (cd rust && cargo publish)
 EOF
 }
 

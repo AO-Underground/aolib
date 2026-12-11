@@ -1,20 +1,40 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "aolib-python"
-version = "2.6.1"
-description = "The Attorney Online 2 wire protocol in Python, generated from the canonical aolib spec/"
+name = "aolib"
+version = "2.6.7"
+description = "Attorney Online 2 wire protocol: schema-generated packets, FantaCode and JSON codecs, sessions, and custom packets"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [{ name = "AO-Underground" }]
-keywords = ["attorney-online", "ao2", "protocol", "aolib"]
+keywords = ["attorney-online", "ao2", "protocol", "aolib", "fantacode"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
 dependencies = ["jsonschema>=4.0"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/AO-Underground/aolib/tree/main/python"
+Repository = "https://github.com/AO-Underground/aolib"
+Issues = "https://github.com/AO-Underground/aolib/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["aolib"]

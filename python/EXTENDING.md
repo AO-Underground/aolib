@@ -1,4 +1,4 @@
-# Extending aolib-python
+# Extending aolib
 
 Two ways to carry data the [spec](../spec/README.md) does not define: extra
 fields on an existing packet, and custom packets with their own header.

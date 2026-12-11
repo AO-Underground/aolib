@@ -1,4 +1,4 @@
-"""aolib-python: the Attorney Online 2 protocol in Python.
+"""aolib: the Attorney Online 2 protocol in Python.
 
 A 1:1 port of aolib-ts / aolib-go, generated from the canonical spec/
 schemas. Packets are plain dicts (JSON-shaped), with generated ``TypedDict``
@@ -39,7 +39,7 @@ from . import wire
 # Errors.
 from .errors import AolibError, ValidationError
 
-__version__ = "2.6.1"
+__version__ = "2.6.7"
 
 __all__ = [
     "server",

@@ -1,6 +1,6 @@
 # Custom packets — extending the wire without touching the spec
 
-aolib-python gives you a **supported way to add your own packet** (a new
+aolib gives you a **supported way to add your own packet** (a new
 `$header`) or your own fields **without forking the spec** and **without
 corrupting the wire for everyone else**. This doc is the "how do I do whatever
 I want" guide; [EXTENDING.md](EXTENDING.md) covers the API surface itself.
@@ -122,7 +122,7 @@ aolib.register_packet("MY", aolib.PacketOptions(
 
 ## 3. Sending and receiving
 
-| | aolib-python |
+| | aolib |
 |---|---|
 | send | `session.send_custom(header, payload)` |
 | receive | `session.on_custom(header, lambda p: …)` |

@@ -20,7 +20,7 @@ def test_public_surface_exports() -> None:
         "ValidationError",
     ]:
         assert hasattr(aolib, name), name
-    assert aolib.__version__ == "2.6.1"
+    assert aolib.__version__ == "2.6.7"
 
 
 def test_enums_are_str_subclass() -> None:
