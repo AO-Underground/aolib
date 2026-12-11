@@ -1,5 +1,7 @@
 # aolib-go
 
+[![pkg.go.dev](https://pkg.go.dev/badge/github.com/AO-Underground/aolib/go/v2.svg)](https://pkg.go.dev/github.com/AO-Underground/aolib/go/v2)
+
 The Attorney Online 2 wire protocol in Go, the Go counterpart to
 [`aolib-ts`](https://github.com/AO-Underground/aolib/tree/main/ts), generated from the
 canonical [`spec/`](../spec) schemas so the

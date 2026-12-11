@@ -1,5 +1,7 @@
 # aolib
 
+[![npm](https://img.shields.io/npm/v/aolib-ts.svg)](https://www.npmjs.com/package/aolib-ts)
+
 Self-contained TypeScript library for the Attorney Online protocol.
 
 Owns every packet schema, both wire formats (fantacode + JSON), the

@@ -9,16 +9,20 @@ FantaCode form, the JSON envelope, the `char.ini` asset grammar, and custom
 codecs). The language bindings never hand-write packet types: each generates
 them from `spec/`, so the schema is the one place the protocol changes.
 
+## Bindings
+
+| Language | Install | Registry | Source |
+|---|---|---|---|
+| Go | `go get github.com/AO-Underground/aolib/go/v2` | [pkg.go.dev](https://pkg.go.dev/github.com/AO-Underground/aolib/go/v2) | [`go/`](go/README.md) |
+| TypeScript | `bun add aolib-ts` or `npm install aolib-ts` | [npm](https://www.npmjs.com/package/aolib-ts) | [`ts/`](ts/README.md) |
+| Rust | `cargo add aolib` | [crates.io](https://crates.io/crates/aolib) · [docs.rs](https://docs.rs/aolib) | [`rust/`](rust/README.md) |
+| Python | `pip install aolib` | [PyPI](https://pypi.org/project/aolib/) | [`python/`](python/README.md) |
+| C++ | CMake; dependencies vendored | not published | [`cpp/`](cpp/README.md) |
+
 ## Layout
 
 - `spec/`: the protocol itself: packet, type, and asset schemas plus the
   behavior docs. Start at `spec/README.md`.
-- `go/`: Go implementation (`github.com/AO-Underground/aolib/go/v2`), generated
-  from `spec/`.
-- `ts/`: TypeScript implementation (npm `aolib-ts`), generated from `spec/`.
-- `rust/`: Rust implementation (crate `aolib`), generated from `spec/`.
-- `python/`: Python implementation (PyPI `aolib`), generated from `spec/`.
-- `cpp/`: C++ implementation (`aolib-cpp`), generated from `spec/`.
 - `conformance/`: language-neutral interop vectors every binding must satisfy.
 
 ## Staying in sync

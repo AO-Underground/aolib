@@ -1,5 +1,8 @@
 # aolib (Rust)
 
+[![crates.io](https://img.shields.io/crates/v/aolib.svg)](https://crates.io/crates/aolib)
+[![docs.rs](https://img.shields.io/docsrs/aolib)](https://docs.rs/aolib)
+
 The Attorney Online 2 wire protocol, generated from the canonical
 [`spec/`](../spec/README.md). This crate owns every packet schema, both wire
 formats (FantaCode and the JSON envelope), encode/decode, schema validation
