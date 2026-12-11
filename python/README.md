@@ -3,8 +3,11 @@
 [![PyPI](https://img.shields.io/pypi/v/aolib.svg)](https://pypi.org/project/aolib/)
 
 The Attorney Online 2 protocol in Python, the Python counterpart to
-[`aolib-ts`](../ts), [`aolib-go`](../go) and the Rust crate `aolib`, generated
-from the canonical [`spec/`](../spec) schemas so the libraries stay in lockstep.
+[`aolib-ts`](https://github.com/AO-Underground/aolib/tree/main/ts),
+[`aolib-go`](https://github.com/AO-Underground/aolib/tree/main/go) and the Rust
+crate `aolib`, generated from the canonical
+[`spec/`](https://github.com/AO-Underground/aolib/tree/main/spec) schemas so the
+libraries stay in lockstep.
 
 It decodes and encodes AO2 packets in both wire forms:
 
@@ -97,14 +100,17 @@ server.on.ID(lambda p: print(p["player_id"]))
 ## Extending
 
 Extra fields on spec packets (`$extras`) and custom packets
-(`register_packet`): see [EXTENDING.md](EXTENDING.md), and
-[CUSTOM_PACKETS.md](CUSTOM_PACKETS.md) for the full "extend the wire without
-touching the spec" guide.
+(`register_packet`): see
+[EXTENDING.md](https://github.com/AO-Underground/aolib/blob/main/python/EXTENDING.md),
+and
+[CUSTOM_PACKETS.md](https://github.com/AO-Underground/aolib/blob/main/python/CUSTOM_PACKETS.md)
+for the full "extend the wire without touching the spec" guide.
 
 ## Example
 
-[`examples/courtroom`](examples/courtroom) runs the full AO2 join handshake
-between a server and a JSON and a FantaCode client over an in-memory network:
+[`examples/courtroom`](https://github.com/AO-Underground/aolib/tree/main/python/examples/courtroom)
+runs the full AO2 join handshake between a server and a JSON and a FantaCode
+client over an in-memory network:
 
 ```sh
 python -m examples.courtroom.main
@@ -124,4 +130,5 @@ generation from `spec/` (guarded in CI).
 
 ## License
 
-MIT, matching the rest of the `aolib` family. See [`ts/LICENSE`](../ts/LICENSE).
+MIT, matching the rest of the `aolib` family. See
+[`ts/LICENSE`](https://github.com/AO-Underground/aolib/blob/main/ts/LICENSE).

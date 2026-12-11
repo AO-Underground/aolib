@@ -39,7 +39,7 @@ from . import wire
 # Errors.
 from .errors import AolibError, ValidationError
 
-__version__ = "2.6.7"
+__version__ = "2.6.8"
 
 __all__ = [
     "server",
