@@ -104,22 +104,22 @@ jobs:
           cmake --install build --prefix /tmp/aolib-cpp-install
           mkdir -p /tmp/aolib-consumer
           cat > /tmp/aolib-consumer/CMakeLists.txt <<'EOF'
-cmake_minimum_required(VERSION 3.16)
-project(aolib_consumer CXX)
-set(CMAKE_CXX_STANDARD 17)
-find_package(aolib CONFIG REQUIRED)
-add_executable(smoke main.cpp)
-target_link_libraries(smoke PRIVATE aolib::aolib)
-EOF
+          cmake_minimum_required(VERSION 3.16)
+          project(aolib_consumer CXX)
+          set(CMAKE_CXX_STANDARD 17)
+          find_package(aolib CONFIG REQUIRED)
+          add_executable(smoke main.cpp)
+          target_link_libraries(smoke PRIVATE aolib::aolib)
+          EOF
           cat > /tmp/aolib-consumer/main.cpp <<'EOF'
-#include "aolib/aolib.hpp"
-#include <iostream>
-int main() {
-    aolib::MSToClient m{};
-    std::cout << aolib::version() << " "
-              << aolib::encode(m, aolib::WireMode::fanta) << "\n";
-}
-EOF
+          #include "aolib/aolib.hpp"
+          #include <iostream>
+          int main() {
+              aolib::MSToClient m{};
+              std::cout << aolib::version() << " "
+                        << aolib::encode(m, aolib::WireMode::fanta) << "\n";
+          }
+          EOF
           cmake -S /tmp/aolib-consumer -B /tmp/aolib-consumer/build \
             -DCMAKE_PREFIX_PATH=/tmp/aolib-cpp-install
           cmake --build /tmp/aolib-consumer/build
