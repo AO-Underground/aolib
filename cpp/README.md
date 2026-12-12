@@ -15,6 +15,36 @@ aolib-cpp models only the canonical meta protocol. Nonstandard behavior (server
 extensions, extra packets) is not baked in; servers layer it on themselves via
 `RegisterPacket` / `SendCustom` / `OnCustom`.
 
+## Using it
+
+Fetch it straight from GitHub inside your CMake project (CMake 3.16+;
+everything is vendored, nothing else to install):
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(aolib
+    URL https://github.com/AO-Underground/aolib/archive/refs/tags/v2.6.8.tar.gz
+    SOURCE_SUBDIR cpp)
+FetchContent_MakeAvailable(aolib)
+target_link_libraries(your_app PRIVATE aolib-cpp)
+```
+
+Or install it as a proper CMake package and use `find_package`:
+
+```sh
+cmake -S cpp -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix /path/to/prefix
+```
+
+```cmake
+find_package(aolib CONFIG REQUIRED)
+target_link_libraries(your_app PRIVATE aolib::aolib)
+```
+
+The installed package is relocatable and carries its vendored header-only
+deps. CPM.cmake works the same way (`CPMAddPackage` with `SOURCE_SUBDIR cpp`).
+
 ## Building
 
 Requires CMake 3.16+ and a C++17 compiler. Vendored dependencies live under

@@ -17,7 +17,7 @@ them from `spec/`, so the schema is the one place the protocol changes.
 | TypeScript | `bun add aolib-ts` or `npm install aolib-ts` | [npm](https://www.npmjs.com/package/aolib-ts) | [`ts/`](ts/README.md) |
 | Rust | `cargo add aolib` | [crates.io](https://crates.io/crates/aolib) · [docs.rs](https://docs.rs/aolib) | [`rust/`](rust/README.md) |
 | Python | `pip install aolib` | [PyPI](https://pypi.org/project/aolib/) | [`python/`](python/README.md) |
-| C++ | CMake; dependencies vendored | not published | [`cpp/`](cpp/README.md) |
+| C++ | CMake (`FetchContent`, `find_package`) | source only | [`cpp/`](cpp/README.md) |
 
 ## Layout
 
