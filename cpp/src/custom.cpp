@@ -302,7 +302,10 @@ std::string encode_custom(const std::string& header, const nlohmann::json& paylo
         validate_custom(c.schema, header, nlohmann::json(full));
         nlohmann::ordered_json obj = nlohmann::ordered_json::object();
         obj["$header"] = header;
-        for (auto& [k, v] : order_json(c.schema, full, base).items()) obj[k] = v;
+        // order_json returns by value: keep it alive, items() holds a pointer
+        // into the container and iterating a temporary is a use-after-free.
+        nlohmann::ordered_json ordered = order_json(c.schema, full, base);
+        for (auto& [k, v] : ordered.items()) obj[k] = v;
         return obj.dump();
     }
     if (mode == WireMode::fanta) {
