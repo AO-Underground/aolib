@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/SD.schema.json",
+  "title": "SD",
+  "description": "Sets the positions the client offers in its position list.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "SD"
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Position names, e.g. `def`, `pro`, `wit`.",
+      "x-fanta-separator": "*"
+    }
+  },
+  "required": [
+    "$header",
+    "positions"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

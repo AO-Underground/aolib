@@ -988,5 +988,235 @@
       "need_steno": true,
       "_legacy": "1"
     }
+  },
+  {
+    "id": "PU-ipid",
+    "header": "PU",
+    "receiver": "client",
+    "fanta": "PU#3#4#a1b2c3d4#%",
+    "json": {
+      "$header": "PU",
+      "id": 3,
+      "type": "ipid",
+      "data": "a1b2c3d4"
+    }
+  },
+  {
+    "id": "MU",
+    "header": "MU",
+    "receiver": "client",
+    "fanta": "MU#4#%",
+    "json": {
+      "$header": "MU",
+      "char_id": 4
+    }
+  },
+  {
+    "id": "UM",
+    "header": "UM",
+    "receiver": "client",
+    "fanta": "UM#-1#%",
+    "json": {
+      "$header": "UM",
+      "char_id": -1
+    }
+  },
+  {
+    "id": "SD",
+    "header": "SD",
+    "receiver": "client",
+    "fanta": "SD#def*pro*wit<num>2#%",
+    "json": {
+      "$header": "SD",
+      "positions": [
+        "def",
+        "pro",
+        "wit#2"
+      ]
+    }
+  },
+  {
+    "id": "checkconnection",
+    "header": "checkconnection",
+    "receiver": "client",
+    "fanta": "checkconnection#%",
+    "json": {
+      "$header": "checkconnection"
+    }
+  },
+  {
+    "id": "CMD",
+    "header": "CMD",
+    "receiver": "server",
+    "fanta": "CMD#Phoenix#area_lock#closed##50<percent> <and> <num>1 <dollar>#%",
+    "json": {
+      "$header": "CMD",
+      "name": "Phoenix",
+      "command": "area_lock",
+      "arguments": [
+        "closed",
+        "",
+        "50% & #1 $"
+      ]
+    }
+  },
+  {
+    "id": "CMLToServer",
+    "header": "CML",
+    "receiver": "server",
+    "fanta": "CML#%",
+    "json": {
+      "$header": "CML"
+    }
+  },
+  {
+    "id": "CMLToClient",
+    "header": "CML",
+    "receiver": "client",
+    "fanta": "CML#{\"name\":\"roll\",\"aliases\":[\"r\"]}#{\"name\":\"pm\"}#%",
+    "json": {
+      "$header": "CML",
+      "commands": [
+        "{\"name\":\"roll\",\"aliases\":[\"r\"]}",
+        "{\"name\":\"pm\"}"
+      ]
+    }
+  },
+  {
+    "id": "STLToServer",
+    "header": "STL",
+    "receiver": "server",
+    "fanta": "STL#area#%",
+    "json": {
+      "$header": "STL",
+      "page": "area"
+    }
+  },
+  {
+    "id": "STLToClient-pages",
+    "header": "STL",
+    "receiver": "client",
+    "fanta": "STL##{\"page\":\"server\",\"title\":\"Server\"}#%",
+    "json": {
+      "$header": "STL",
+      "page": "",
+      "settings": [
+        "{\"page\":\"server\",\"title\":\"Server\"}"
+      ]
+    }
+  },
+  {
+    "id": "STLToClient",
+    "header": "STL",
+    "receiver": "client",
+    "fanta": "STL#area#{\"name\":\"locked\",\"value\":\"no\"}#%",
+    "json": {
+      "$header": "STL",
+      "page": "area",
+      "settings": [
+        "{\"name\":\"locked\",\"value\":\"no\"}"
+      ]
+    }
+  },
+  {
+    "id": "APToServer",
+    "header": "AP",
+    "receiver": "server",
+    "fanta": "AP#%",
+    "json": {
+      "$header": "AP"
+    }
+  },
+  {
+    "id": "APToClient",
+    "header": "AP",
+    "receiver": "client",
+    "fanta": "AP#12##%",
+    "json": {
+      "$header": "AP",
+      "player_id": 12,
+      "refusal": ""
+    }
+  },
+  {
+    "id": "APToClient-refused",
+    "header": "AP",
+    "receiver": "client",
+    "fanta": "AP#-1#Too many players <and> more#%",
+    "json": {
+      "$header": "AP",
+      "player_id": -1,
+      "refusal": "Too many players & more"
+    }
+  },
+  {
+    "id": "RP",
+    "header": "RP",
+    "receiver": "server",
+    "fanta": "RP#%",
+    "json": {
+      "$header": "RP"
+    }
+  },
+  {
+    "id": "MEXToServer",
+    "header": "MEX",
+    "receiver": "server",
+    "fanta": "MEX#tint=ff8800;opacity=80#0.5.shake#%",
+    "json": {
+      "$header": "MEX",
+      "look": "tint=ff8800;opacity=80",
+      "text_effects": "0.5.shake"
+    }
+  },
+  {
+    "id": "MEXToClient",
+    "header": "MEX",
+    "receiver": "client",
+    "fanta": "MEX#tint=ff8800;opacity=80#0.5.shake#opacity=50#%",
+    "json": {
+      "$header": "MEX",
+      "look": "tint=ff8800;opacity=80",
+      "text_effects": "0.5.shake",
+      "partner_look": "opacity=50"
+    }
+  },
+  {
+    "id": "GP",
+    "header": "GP",
+    "receiver": "client",
+    "fanta": null,
+    "json": {
+      "$header": "GP",
+      "group_id": "g1",
+      "members": [
+        {
+          "uid": 3,
+          "char_id": 2,
+          "name": "Phoenix",
+          "emote": "normal",
+          "side": "def",
+          "offset": {
+            "x": -20,
+            "y": 0
+          },
+          "flip": "none",
+          "order": 0
+        },
+        {
+          "uid": 5,
+          "char_id": 4,
+          "name": "Maya & Pearl",
+          "emote": "normal",
+          "side": "def",
+          "offset": {
+            "x": 20,
+            "y": 0
+          },
+          "flip": "horizontal",
+          "order": 1
+        }
+      ]
+    }
   }
 ]

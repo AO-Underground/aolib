@@ -19,5 +19,26 @@
     "receiver": "client",
     "fanta": "PV###7#%",
     "json": { "$header": "PV", "player_id": -1, "_cid": "CID", "char_id": 7 }
+  },
+  {
+    "id": "APToClient-no-refusal",
+    "header": "AP",
+    "receiver": "client",
+    "fanta": "AP#12#%",
+    "json": { "$header": "AP", "player_id": 12, "refusal": "" }
+  },
+  {
+    "id": "MEXToServer-request",
+    "header": "MEX",
+    "receiver": "server",
+    "fanta": "MEX#%",
+    "json": { "$header": "MEX", "look": "", "text_effects": "" }
+  },
+  {
+    "id": "SD-empty",
+    "header": "SD",
+    "receiver": "client",
+    "fanta": "SD##%",
+    "json": { "$header": "SD", "positions": [] }
   }
 ]

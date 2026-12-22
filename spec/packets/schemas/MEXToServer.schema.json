@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToServer.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options, `;`-separated, e.g. `tint=ff8800;opacity=80`; only clients read them.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects, `<start>.<length>.<effect>` entries `;`-separated; only clients read them.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}

@@ -8,12 +8,14 @@
     "ooc_name",
     "char_name",
     "showname",
-    "area_id"
+    "area_id",
+    "ipid"
   ],
   "x-wire-ints": [
     0,
     1,
     2,
-    3
+    3,
+    4
   ]
 }

@@ -173,6 +173,11 @@ the all-empty object. Scoped to objects carrying it; plain
 `&`-objects (e.g. `Offset`) are unaffected. Currently set on `Effect`
 (separator `|`), the MS `effect` field (see `packets/EFFECTS.md`).
 
+On an `array` property of strings, it makes the whole array one fanta slot
+whose items are joined (encode) and split (decode) by the separator, instead of
+taking one slot per item. An empty slot decodes to an empty array. Items must
+not contain the separator. Currently set on SD `positions` (separator `*`).
+
 Separately, an empty slot for any `object` field that declares a `default`
 decodes to that default (AO2 servers send an empty MS `paired_offset` when
 there is no pair), and a sub-token missing from the end of an object slot
@@ -184,6 +189,12 @@ from the end of the packet, and for an empty `number`/`integer` slot (some
 servers send `SI#110###%` or `PV###7#%`). An empty slot of any other type keeps
 its own meaning (an empty string stays empty), and an empty number without a
 `default` is still an error. `conformance/lenient.json` pins these cases.
+
+### `x-json-only: true`
+
+On a packet schema. The packet has no FantaCode form: encoding it in FantaCode
+is an error, and a FantaCode frame with its header decodes as an unknown header.
+Senders send it only on JSON connections. Currently set on `GP`.
 
 ### `x-fanta-unescape-amp: true`
 
@@ -211,6 +222,19 @@ type; a missing or unknown suffix is the `default`. Currently set on MS
 For example, `paired_charid: 4` + `paired_order: 1` encodes the
 `paired_charid` slot as `4^1`; `paired_order: 0` (or an unpaired `-1`) stays
 the bare `4` / `-1`.
+
+## Player mark
+
+Akashi's `several_players` feature lets one connection carry several players.
+Once a connection has more than one, a packet about one of them starts with a
+player mark, `@<player>#`, in front of the header, in both directions:
+`@12#MC#song.opus#3#%`, or `@12#{"$header":"MC",…}` on JSON connections. The
+mark is not part of the packet: a binding offers a function that splits a frame
+into its player number and the packet, and one that puts a mark in front of an
+encoded packet. A frame without a valid mark (a non-negative decimal number) is
+unmarked. An unmarked packet from the server is for every player of the
+connection; an unmarked one from the client is from its first player. With a
+single player nothing is marked. `AP` adds a player and `RP` removes one.
 
 ## Custom packets
 

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/RP.schema.json",
+  "title": "RP",
+  "description": "Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "RP"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}

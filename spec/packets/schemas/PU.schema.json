@@ -19,7 +19,7 @@
     },
     "data": {
       "type": "string",
-      "description": "New value; a decimal area index for `area_id`."
+      "description": "New value; a decimal area index for `area_id`. An `ipid` goes only to moderators, and an empty one never clears a known IPID."
     }
   },
   "required": [

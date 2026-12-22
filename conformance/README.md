@@ -15,6 +15,9 @@ order). Because every binding validates against the
 same vectors, passing them means the bindings emit and accept identical wire
 data: they interoperate.
 
+A packet marked `x-json-only` has `"fanta": null`: a binding checks only its JSON
+form, and that encoding it in FantaCode is an error.
+
 The vectors are the reviewed oracle, not a dump of one binding's output; keep
 them spec-correct.
 
