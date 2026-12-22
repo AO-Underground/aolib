@@ -13,7 +13,7 @@ type conformanceVector struct {
 	ID       string          `json:"id"`
 	Header   string          `json:"header"`
 	Receiver string          `json:"receiver"`
-	Fanta    string          `json:"fanta"`
+	Fanta    *string         `json:"fanta"`
 	JSON     json.RawMessage `json:"json"`
 }
 
@@ -47,7 +47,11 @@ func TestConformanceVectors(t *testing.T) {
 			if err != nil {
 				t.Fatalf("decode json: %v", err)
 			}
-			_, fromFanta, err := decodeFanta([]byte(v.Fanta), fantaReg)
+			if v.Fanta == nil {
+				checkJSONOnly(t, v, fromJSON)
+				return
+			}
+			_, fromFanta, err := decodeFanta([]byte(*v.Fanta), fantaReg)
 			if err != nil {
 				t.Fatalf("decode fanta: %v", err)
 			}
@@ -63,8 +67,8 @@ func TestConformanceVectors(t *testing.T) {
 			if err != nil {
 				t.Fatalf("encode fanta: %v", err)
 			}
-			if string(gotFanta) != v.Fanta {
-				t.Fatalf("fanta mismatch:\n  got:  %q\n  want: %q", gotFanta, v.Fanta)
+			if string(gotFanta) != *v.Fanta {
+				t.Fatalf("fanta mismatch:\n  got:  %q\n  want: %q", gotFanta, *v.Fanta)
 			}
 			gotJSON, err := Encode(out, WireJSON)
 			if err != nil {
@@ -103,7 +107,7 @@ func TestLenientDecoding(t *testing.T) {
 			if err != nil {
 				t.Fatalf("decode json: %v", err)
 			}
-			_, fromFanta, err := decodeFanta([]byte(v.Fanta), fantaReg)
+			_, fromFanta, err := decodeFanta([]byte(*v.Fanta), fantaReg)
 			if err != nil {
 				t.Fatalf("decode fanta: %v", err)
 			}
@@ -111,5 +115,35 @@ func TestLenientDecoding(t *testing.T) {
 				t.Fatalf("fanta decodes differently from json:\n  json:  %#v\n  fanta: %#v", fromJSON, fromFanta)
 			}
 		})
+	}
+}
+
+// checkJSONOnly covers a vector with no FantaCode form: the JSON round trip
+// matches, and encoding it as FantaCode fails.
+func checkJSONOnly(t *testing.T, v conformanceVector, decoded any) {
+	t.Helper()
+	out, ok := decoded.(Outgoing)
+	if !ok {
+		t.Fatalf("decoded %T is not Outgoing", decoded)
+	}
+	gotJSON, err := Encode(out, WireJSON)
+	if err != nil {
+		t.Fatalf("encode json: %v", err)
+	}
+	var want bytes.Buffer
+	if err := json.Compact(&want, v.JSON); err != nil {
+		t.Fatal(err)
+	}
+	if string(gotJSON) != want.String() {
+		t.Fatalf("json mismatch:\n  got:  %s\n  want: %s", gotJSON, want.String())
+	}
+	if raw, err := Encode(out, WireFanta); err == nil {
+		t.Fatalf("encoding a JSON-only packet as FantaCode succeeded: %q", raw)
+	}
+	frame := frameFanta(v.Header, nil)
+	if _, p, err := decodeFanta(frame, s2cDecoders); err != nil {
+		t.Fatalf("decode fanta frame: %v", err)
+	} else if _, isGeneric := p.(*Packet); !isGeneric {
+		t.Fatalf("FantaCode frame with a JSON-only header decoded as %T, want the unknown-header *Packet", p)
 	}
 }

@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MU.schema.json",
+  "title": "MU",
+  "description": "Mutes a character: the client may not send IC messages while it plays it.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MU"
+    },
+    "char_id": {
+      "type": "number",
+      "description": "Character to mute, or -1 for every character."
+    }
+  },
+  "required": [
+    "$header",
+    "char_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

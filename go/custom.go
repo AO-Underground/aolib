@@ -51,10 +51,7 @@ var customPackets = map[string]customPacket{}
 // RegisterPacket registers a custom packet whose payload is a T. It panics for
 // a spec header (add fields to those with Extras) or an invalid schema.
 func RegisterPacket[T any](header string, opts PacketOptions[T]) {
-	if _, ok := c2sDecoders[header]; ok {
-		panic(fmt.Sprintf("aolib: %q is a spec packet; add fields to it with Extras", header))
-	}
-	if _, ok := s2cDecoders[header]; ok {
+	if isSpecHeader(header) {
 		panic(fmt.Sprintf("aolib: %q is a spec packet; add fields to it with Extras", header))
 	}
 	r := &registration[T]{header: header, opts: opts}
@@ -459,3 +456,19 @@ func EscapeFanta(s string) string { return escapeFanta(s) }
 
 // UnescapeFanta inverts EscapeFanta.
 func UnescapeFanta(s string) string { return unescapeFanta(s) }
+
+// isSpecHeader reports whether the spec defines header, in either direction
+// and either wire form (JSON-only packets are in the JSON tables alone).
+func isSpecHeader(header string) bool {
+	for _, tbl := range []map[string]decoder{c2sDecoders, s2cDecoders} {
+		if _, ok := tbl[header]; ok {
+			return true
+		}
+	}
+	for _, tbl := range []map[string]jsonDecoder{c2sJSON, s2cJSON} {
+		if _, ok := tbl[header]; ok {
+			return true
+		}
+	}
+	return false
+}

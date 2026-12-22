@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToClient.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options of the speaker, as in MEX to the server.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects of the message, as in MEX to the server.",
+      "default": ""
+    },
+    "partner_look": {
+      "type": "string",
+      "description": "Sprite look options of the pair partner.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

@@ -2,6 +2,73 @@
 
 package aolib
 
+// APToClient: Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark.
+type APToClient struct {
+	PlayerID int            `json:"player_id"`
+	Refusal  string         `json:"refusal"`
+	Extras   map[string]any `json:"-"`
+}
+
+func (p *APToClient) Header() string { return "AP" }
+
+func (p *APToClient) jsonOrder() []string { return []string{"player_id", "refusal"} }
+
+func (p *APToClient) extras() *map[string]any { return &p.Extras }
+
+func (p *APToClient) schemaPath() string { return "packets/schemas/APToClient.schema.json" }
+
+// NewAPToClient returns a APToClient with the spec's defaults.
+func NewAPToClient() *APToClient { return &APToClient{} }
+
+func (p *APToClient) Args() []string {
+	var args []string
+	args = append(args, itoa(p.PlayerID))
+	args = append(args, escapeFanta(p.Refusal))
+	return args
+}
+
+func ParseAPToClient(body []string) (*APToClient, error) {
+	p := &APToClient{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.PlayerID = atoiOrZero(get(cursor))
+	cursor++
+	p.Refusal = unescapeFanta(get(cursor))
+	cursor++
+	return p, nil
+}
+
+// APToServer: Asks for one more player over this connection; akashi's `several_players` feature.
+type APToServer struct {
+	Extras map[string]any `json:"-"`
+}
+
+func (p *APToServer) Header() string { return "AP" }
+
+func (p *APToServer) jsonOrder() []string { return []string{} }
+
+func (p *APToServer) extras() *map[string]any { return &p.Extras }
+
+func (p *APToServer) schemaPath() string { return "packets/schemas/APToServer.schema.json" }
+
+// NewAPToServer returns a APToServer with the spec's defaults.
+func NewAPToServer() *APToServer { return &APToServer{} }
+
+func (p *APToServer) Args() []string {
+	var args []string
+	return args
+}
+
+func ParseAPToServer(body []string) (*APToServer, error) {
+	p := &APToServer{}
+	return p, nil
+}
+
 // ARUP: Refreshes one column of the area list (player counts, status, case managers or lock state). Wire form in CODECS.md.
 type ARUP struct {
 	UpdateType AreaUpdateType `json:"update_type"`
@@ -533,6 +600,118 @@ func ParseCI(body []string) (*CI, error) {
 	return p, nil
 }
 
+// CMD: Runs a slash command without an OOC line around it; akashi's `command_packets` feature.
+type CMD struct {
+	Name      string         `json:"name"`
+	Command   string         `json:"command"`
+	Arguments []string       `json:"arguments"`
+	Extras    map[string]any `json:"-"`
+}
+
+func (p *CMD) Header() string { return "CMD" }
+
+func (p *CMD) jsonOrder() []string { return []string{"name", "command", "arguments"} }
+
+func (p *CMD) extras() *map[string]any { return &p.Extras }
+
+func (p *CMD) schemaPath() string { return "packets/schemas/CMD.schema.json" }
+
+// NewCMD returns a CMD with the spec's defaults.
+func NewCMD() *CMD { return &CMD{} }
+
+func (p *CMD) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Name))
+	args = append(args, escapeFanta(p.Command))
+	for _, v := range p.Arguments {
+		args = append(args, escapeFanta(v))
+	}
+	return args
+}
+
+func ParseCMD(body []string) (*CMD, error) {
+	p := &CMD{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Name = unescapeFanta(get(cursor))
+	cursor++
+	p.Command = unescapeFanta(get(cursor))
+	cursor++
+	p.Arguments = []string{}
+	for _, slot := range body[cursor:] {
+		p.Arguments = append(p.Arguments, unescapeFanta(slot))
+	}
+	cursor = len(body)
+	return p, nil
+}
+
+// CMLToClient: The commands the player may use; sent again whenever they change.
+type CMLToClient struct {
+	Commands []string       `json:"commands"`
+	Extras   map[string]any `json:"-"`
+}
+
+func (p *CMLToClient) Header() string { return "CML" }
+
+func (p *CMLToClient) jsonOrder() []string { return []string{"commands"} }
+
+func (p *CMLToClient) extras() *map[string]any { return &p.Extras }
+
+func (p *CMLToClient) schemaPath() string { return "packets/schemas/CMLToClient.schema.json" }
+
+// NewCMLToClient returns a CMLToClient with the spec's defaults.
+func NewCMLToClient() *CMLToClient { return &CMLToClient{} }
+
+func (p *CMLToClient) Args() []string {
+	var args []string
+	for _, v := range p.Commands {
+		args = append(args, escapeFanta(v))
+	}
+	return args
+}
+
+func ParseCMLToClient(body []string) (*CMLToClient, error) {
+	p := &CMLToClient{}
+	cursor := 0
+	p.Commands = []string{}
+	for _, slot := range body[cursor:] {
+		p.Commands = append(p.Commands, unescapeFanta(slot))
+	}
+	cursor = len(body)
+	return p, nil
+}
+
+// CMLToServer: Asks for the commands the player may use, now and whenever they change; akashi's `command_packets` feature.
+type CMLToServer struct {
+	Extras map[string]any `json:"-"`
+}
+
+func (p *CMLToServer) Header() string { return "CML" }
+
+func (p *CMLToServer) jsonOrder() []string { return []string{} }
+
+func (p *CMLToServer) extras() *map[string]any { return &p.Extras }
+
+func (p *CMLToServer) schemaPath() string { return "packets/schemas/CMLToServer.schema.json" }
+
+// NewCMLToServer returns a CMLToServer with the spec's defaults.
+func NewCMLToServer() *CMLToServer { return &CMLToServer{} }
+
+func (p *CMLToServer) Args() []string {
+	var args []string
+	return args
+}
+
+func ParseCMLToServer(body []string) (*CMLToServer, error) {
+	p := &CMLToServer{}
+	return p, nil
+}
+
 // CTToClient: Out-of-character chat message.
 type CTToClient struct {
 	Name         string         `json:"name"`
@@ -651,6 +830,32 @@ func ParseCharsCheck(body []string) (*CharsCheck, error) {
 		p.Taken = append(p.Taken, charAvailabilityFromWire[atoiOrZero(slot)])
 	}
 	cursor = len(body)
+	return p, nil
+}
+
+// Checkconnection: Keepalive some servers send; it needs no reply, and AO2-Client only leaves it out of its debug log.
+type Checkconnection struct {
+	Extras map[string]any `json:"-"`
+}
+
+func (p *Checkconnection) Header() string { return "checkconnection" }
+
+func (p *Checkconnection) jsonOrder() []string { return []string{} }
+
+func (p *Checkconnection) extras() *map[string]any { return &p.Extras }
+
+func (p *Checkconnection) schemaPath() string { return "packets/schemas/checkconnection.schema.json" }
+
+// NewCheckconnection returns a Checkconnection with the spec's defaults.
+func NewCheckconnection() *Checkconnection { return &Checkconnection{} }
+
+func (p *Checkconnection) Args() []string {
+	var args []string
+	return args
+}
+
+func ParseCheckconnection(body []string) (*Checkconnection, error) {
+	p := &Checkconnection{}
 	return p, nil
 }
 
@@ -1062,6 +1267,39 @@ func ParseFM(body []string) (*FM, error) {
 	cursor = len(body)
 	return p, nil
 }
+
+type GPMembersItem struct {
+	UID    int    `json:"uid"`
+	CharID int    `json:"char_id"`
+	Name   string `json:"name"`
+	Emote  string `json:"emote"`
+	Side   string `json:"side"`
+	Offset Offset `json:"offset"`
+	Flip   Flip   `json:"flip"`
+	Order  int    `json:"order"`
+}
+
+// GP: The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections.
+type GP struct {
+	GroupID string          `json:"group_id"`
+	Members []GPMembersItem `json:"members"`
+	Extras  map[string]any  `json:"-"`
+}
+
+func (p *GP) Header() string { return "GP" }
+
+func (p *GP) jsonOrder() []string { return []string{"group_id", "members"} }
+
+func (p *GP) extras() *map[string]any { return &p.Extras }
+
+func (p *GP) schemaPath() string { return "packets/schemas/GP.schema.json" }
+
+// NewGP returns a GP with the spec's defaults.
+func NewGP() *GP { return &GP{} }
+
+func (p *GP) jsonOnly() {}
+
+func (p *GP) Args() []string { return nil }
 
 // HI: Client hardware ID, sent in reply to decryptor; servers use it for bans.
 type HI struct {
@@ -1608,6 +1846,92 @@ func ParseMCToServer(body []string) (*MCToServer, error) {
 	return p, nil
 }
 
+// MEXToClient: How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature.
+type MEXToClient struct {
+	Look        string         `json:"look"`
+	TextEffects string         `json:"text_effects"`
+	PartnerLook string         `json:"partner_look"`
+	Extras      map[string]any `json:"-"`
+}
+
+func (p *MEXToClient) Header() string { return "MEX" }
+
+func (p *MEXToClient) jsonOrder() []string { return []string{"look", "text_effects", "partner_look"} }
+
+func (p *MEXToClient) extras() *map[string]any { return &p.Extras }
+
+func (p *MEXToClient) schemaPath() string { return "packets/schemas/MEXToClient.schema.json" }
+
+// NewMEXToClient returns a MEXToClient with the spec's defaults.
+func NewMEXToClient() *MEXToClient { return &MEXToClient{} }
+
+func (p *MEXToClient) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Look))
+	args = append(args, escapeFanta(p.TextEffects))
+	args = append(args, escapeFanta(p.PartnerLook))
+	return args
+}
+
+func ParseMEXToClient(body []string) (*MEXToClient, error) {
+	p := &MEXToClient{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Look = unescapeFanta(get(cursor))
+	cursor++
+	p.TextEffects = unescapeFanta(get(cursor))
+	cursor++
+	p.PartnerLook = unescapeFanta(get(cursor))
+	cursor++
+	return p, nil
+}
+
+// MEXToServer: How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature.
+type MEXToServer struct {
+	Look        string         `json:"look"`
+	TextEffects string         `json:"text_effects"`
+	Extras      map[string]any `json:"-"`
+}
+
+func (p *MEXToServer) Header() string { return "MEX" }
+
+func (p *MEXToServer) jsonOrder() []string { return []string{"look", "text_effects"} }
+
+func (p *MEXToServer) extras() *map[string]any { return &p.Extras }
+
+func (p *MEXToServer) schemaPath() string { return "packets/schemas/MEXToServer.schema.json" }
+
+// NewMEXToServer returns a MEXToServer with the spec's defaults.
+func NewMEXToServer() *MEXToServer { return &MEXToServer{} }
+
+func (p *MEXToServer) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Look))
+	args = append(args, escapeFanta(p.TextEffects))
+	return args
+}
+
+func ParseMEXToServer(body []string) (*MEXToServer, error) {
+	p := &MEXToServer{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Look = unescapeFanta(get(cursor))
+	cursor++
+	p.TextEffects = unescapeFanta(get(cursor))
+	cursor++
+	return p, nil
+}
+
 // MSToClient: In-character message as broadcast by the server, with the pair's data filled in.
 type MSToClient struct {
 	DeskModifier           DeskModifier   `json:"desk_modifier"`
@@ -2024,6 +2348,43 @@ func ParseMSToServer(body []string) (*MSToServer, error) {
 	return p, nil
 }
 
+// MU: Mutes a character: the client may not send IC messages while it plays it.
+type MU struct {
+	CharID int            `json:"char_id"`
+	Extras map[string]any `json:"-"`
+}
+
+func (p *MU) Header() string { return "MU" }
+
+func (p *MU) jsonOrder() []string { return []string{"char_id"} }
+
+func (p *MU) extras() *map[string]any { return &p.Extras }
+
+func (p *MU) schemaPath() string { return "packets/schemas/MU.schema.json" }
+
+// NewMU returns a MU with the spec's defaults.
+func NewMU() *MU { return &MU{} }
+
+func (p *MU) Args() []string {
+	var args []string
+	args = append(args, itoa(p.CharID))
+	return args
+}
+
+func ParseMU(body []string) (*MU, error) {
+	p := &MU{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.CharID = atoiOrZero(get(cursor))
+	cursor++
+	return p, nil
+}
+
 // PE: Adds an evidence item to the current area.
 type PE struct {
 	Name        string         `json:"name"`
@@ -2376,6 +2737,32 @@ func ParseRMC(body []string) (*RMC, error) {
 	return p, nil
 }
 
+// RP: Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection.
+type RP struct {
+	Extras map[string]any `json:"-"`
+}
+
+func (p *RP) Header() string { return "RP" }
+
+func (p *RP) jsonOrder() []string { return []string{} }
+
+func (p *RP) extras() *map[string]any { return &p.Extras }
+
+func (p *RP) schemaPath() string { return "packets/schemas/RP.schema.json" }
+
+// NewRP returns a RP with the spec's defaults.
+func NewRP() *RP { return &RP{} }
+
+func (p *RP) Args() []string {
+	var args []string
+	return args
+}
+
+func ParseRP(body []string) (*RP, error) {
+	p := &RP{}
+	return p, nil
+}
+
 // RTToClient: Plays a testimony or verdict animation.
 type RTToClient struct {
 	Animation RTAnimation    `json:"animation"`
@@ -2469,6 +2856,43 @@ func ParseSC(body []string) (*SC, error) {
 		p.CharData = append(p.CharData, parseSCCharDataItem(slot))
 	}
 	cursor = len(body)
+	return p, nil
+}
+
+// SD: Sets the positions the client offers in its position list.
+type SD struct {
+	Positions []string       `json:"positions"`
+	Extras    map[string]any `json:"-"`
+}
+
+func (p *SD) Header() string { return "SD" }
+
+func (p *SD) jsonOrder() []string { return []string{"positions"} }
+
+func (p *SD) extras() *map[string]any { return &p.Extras }
+
+func (p *SD) schemaPath() string { return "packets/schemas/SD.schema.json" }
+
+// NewSD returns a SD with the spec's defaults.
+func NewSD() *SD { return &SD{} }
+
+func (p *SD) Args() []string {
+	var args []string
+	args = append(args, joinList(p.Positions, "*"))
+	return args
+}
+
+func ParseSD(body []string) (*SD, error) {
+	p := &SD{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Positions = splitList(get(cursor), "*")
+	cursor++
 	return p, nil
 }
 
@@ -2710,6 +3134,89 @@ func ParseST(body []string) (*ST, error) {
 	return p, nil
 }
 
+// STLToClient: The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open.
+type STLToClient struct {
+	Page     string         `json:"page"`
+	Settings []string       `json:"settings"`
+	Extras   map[string]any `json:"-"`
+}
+
+func (p *STLToClient) Header() string { return "STL" }
+
+func (p *STLToClient) jsonOrder() []string { return []string{"page", "settings"} }
+
+func (p *STLToClient) extras() *map[string]any { return &p.Extras }
+
+func (p *STLToClient) schemaPath() string { return "packets/schemas/STLToClient.schema.json" }
+
+// NewSTLToClient returns a STLToClient with the spec's defaults.
+func NewSTLToClient() *STLToClient { return &STLToClient{} }
+
+func (p *STLToClient) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Page))
+	for _, v := range p.Settings {
+		args = append(args, escapeFanta(v))
+	}
+	return args
+}
+
+func ParseSTLToClient(body []string) (*STLToClient, error) {
+	p := &STLToClient{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Page = unescapeFanta(get(cursor))
+	cursor++
+	p.Settings = []string{}
+	for _, slot := range body[cursor:] {
+		p.Settings = append(p.Settings, unescapeFanta(slot))
+	}
+	cursor = len(body)
+	return p, nil
+}
+
+// STLToServer: Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature.
+type STLToServer struct {
+	Page   string         `json:"page"`
+	Extras map[string]any `json:"-"`
+}
+
+func (p *STLToServer) Header() string { return "STL" }
+
+func (p *STLToServer) jsonOrder() []string { return []string{"page"} }
+
+func (p *STLToServer) extras() *map[string]any { return &p.Extras }
+
+func (p *STLToServer) schemaPath() string { return "packets/schemas/STLToServer.schema.json" }
+
+// NewSTLToServer returns a STLToServer with the spec's defaults.
+func NewSTLToServer() *STLToServer { return &STLToServer{} }
+
+func (p *STLToServer) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Page))
+	return args
+}
+
+func ParseSTLToServer(body []string) (*STLToServer, error) {
+	p := &STLToServer{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Page = unescapeFanta(get(cursor))
+	cursor++
+	return p, nil
+}
+
 // TI: Controls a countdown clock.
 type TI struct {
 	TimerID int            `json:"timer_id"`
@@ -2751,6 +3258,43 @@ func ParseTI(body []string) (*TI, error) {
 	p.Command = timerCommandFromWire[atoiOrZero(get(cursor))]
 	cursor++
 	p.Time = atoiOrZero(get(cursor))
+	cursor++
+	return p, nil
+}
+
+// UM: Lifts a mute that MU set.
+type UM struct {
+	CharID int            `json:"char_id"`
+	Extras map[string]any `json:"-"`
+}
+
+func (p *UM) Header() string { return "UM" }
+
+func (p *UM) jsonOrder() []string { return []string{"char_id"} }
+
+func (p *UM) extras() *map[string]any { return &p.Extras }
+
+func (p *UM) schemaPath() string { return "packets/schemas/UM.schema.json" }
+
+// NewUM returns a UM with the spec's defaults.
+func NewUM() *UM { return &UM{} }
+
+func (p *UM) Args() []string {
+	var args []string
+	args = append(args, itoa(p.CharID))
+	return args
+}
+
+func ParseUM(body []string) (*UM, error) {
+	p := &UM{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.CharID = atoiOrZero(get(cursor))
 	cursor++
 	return p, nil
 }

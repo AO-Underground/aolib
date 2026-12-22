@@ -237,3 +237,42 @@ func TestOnCustomRejectsSpecHeaders(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestRegisterPacketRejectsJSONOnlySpecHeader(t *testing.T) {
+	defer func() {
+		if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), "Extras") {
+			t.Fatalf("panic = %v, want spec-header panic", r)
+		}
+	}()
+	RegisterPacket[ping]("GP", PacketOptions[ping]{})
+}
+
+func TestOnCustomRejectsJSONOnlySpecHeader(t *testing.T) {
+	if err := NewServer(SessionConfig{}).OnCustom("GP", func(any) {}); err == nil || !strings.Contains(err.Error(), "spec packet") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+type listPacket struct {
+	Tags []string `json:"tags"`
+	Last string   `json:"last"`
+}
+
+func TestCustomSeparatorArray(t *testing.T) {
+	RegisterPacket[listPacket]("XLIST", PacketOptions[listPacket]{Schema: []byte(`{
+		"type": "object",
+		"properties": {
+			"tags": {"type": "array", "items": {"type": "string"}, "x-fanta-separator": "*"},
+			"last": {"type": "string"}
+		},
+		"required": ["tags", "last"]
+	}`)})
+	var got []byte
+	cl := NewClient(SessionConfig{Send: func(b []byte) { got = b }})
+	if err := cl.SendCustom("XLIST", listPacket{Tags: []string{"a", "b#c"}, Last: "z"}); err != nil {
+		t.Fatal(err)
+	}
+	if want := "XLIST#a*b<num>c#z#%"; string(got) != want {
+		t.Fatalf("encoded %q, want %q", got, want)
+	}
+}

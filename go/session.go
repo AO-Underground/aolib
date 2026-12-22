@@ -273,10 +273,7 @@ func (s *session) onCustom(header string, h func(any)) error {
 	if strings.TrimSpace(header) == "" {
 		return fmt.Errorf("aolib: OnCustom requires a non-empty header")
 	}
-	if _, ok := c2sDecoders[header]; ok {
-		return fmt.Errorf("aolib: %q is a spec packet; use its On method, with Extras for extra fields", header)
-	}
-	if _, ok := s2cDecoders[header]; ok {
+	if isSpecHeader(header) {
 		return fmt.Errorf("aolib: %q is a spec packet; use its On method, with Extras for extra fields", header)
 	}
 	s.customHandlers[header] = h

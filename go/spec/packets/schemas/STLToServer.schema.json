@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToServer.schema.json",
+  "title": "STL",
+  "description": "Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page to send, e.g. `area`, `server` or `plugin/<id>`; empty asks for the list of pages.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}

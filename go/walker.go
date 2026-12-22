@@ -201,7 +201,7 @@ func encodeSlot(raw *node, v any, baseID string) string {
 		for i, item := range arr {
 			parts[i] = encodeSlot(s.child("items"), item, baseID)
 		}
-		return strings.Join(parts, "&")
+		return strings.Join(parts, arraySeparator(s))
 	case "object":
 		obj, _ := v.(*node)
 		props := s.child("properties")
@@ -264,7 +264,7 @@ func decodeSlot(raw *node, token, name, baseID string) (any, error) {
 		if token == "" {
 			return out, nil
 		}
-		for i, part := range strings.Split(token, "&") {
+		for i, part := range strings.Split(token, arraySeparator(s)) {
 			v, err := decodeSlot(s.child("items"), part, fmt.Sprintf("%s[%d]", name, i), baseID)
 			if err != nil {
 				return nil, err
@@ -348,7 +348,7 @@ func schemaArgs(schema *node, packet *node, baseID string) []string {
 			continue
 		}
 		sub := props.child(k)
-		if schemaType(resolve(sub, baseID)) == "array" {
+		if schemaType(resolve(sub, baseID)) == "array" && resolve(sub, baseID).str("x-fanta-separator") == "" {
 			arr, _ := packet.get(k).([]any)
 			for _, item := range arr {
 				args = append(args, encodeSlot(resolve(sub, baseID).child("items"), item, baseID))
@@ -372,7 +372,7 @@ func schemaFromArgs(schema *node, args []string, baseID string) (*node, error) {
 		}
 		sub := props.child(k)
 		rs := resolve(sub, baseID)
-		if schemaType(rs) == "array" {
+		if schemaType(rs) == "array" && rs.str("x-fanta-separator") == "" {
 			items := []any{}
 			for i, tok := range args[min(cursor, len(args)):] {
 				v, err := decodeSlot(rs.child("items"), tok, fmt.Sprintf("%s[%d]", k, i), baseID)
@@ -494,4 +494,13 @@ func toPlain(v any) any {
 		return out
 	}
 	return v
+}
+
+// arraySeparator is what joins a nested array's items in one slot: the spec's
+// "&" unless the array names its own x-fanta-separator.
+func arraySeparator(s *node) string {
+	if sep := s.str("x-fanta-separator"); sep != "" {
+		return sep
+	}
+	return "&"
 }

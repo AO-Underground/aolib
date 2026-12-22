@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToClient.schema.json",
+  "title": "STL",
+  "description": "The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page these settings belong to; empty for the list of pages."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One setting, or one page when `page` is empty, per entry, each a JSON object as text."
+    }
+  },
+  "required": [
+    "$header",
+    "page",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

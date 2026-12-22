@@ -217,6 +217,7 @@ const (
 	PlayerDataTypeCharName PlayerDataType = "char_name"
 	PlayerDataTypeShowname PlayerDataType = "showname"
 	PlayerDataTypeAreaID   PlayerDataType = "area_id"
+	PlayerDataTypeIPID     PlayerDataType = "ipid"
 )
 
 var playerDataTypeToWire = map[PlayerDataType]int{
@@ -224,6 +225,7 @@ var playerDataTypeToWire = map[PlayerDataType]int{
 	PlayerDataTypeCharName: 1,
 	PlayerDataTypeShowname: 2,
 	PlayerDataTypeAreaID:   3,
+	PlayerDataTypeIPID:     4,
 }
 
 var playerDataTypeFromWire = map[int]PlayerDataType{
@@ -231,6 +233,7 @@ var playerDataTypeFromWire = map[int]PlayerDataType{
 	1: PlayerDataTypeCharName,
 	2: PlayerDataTypeShowname,
 	3: PlayerDataTypeAreaID,
+	4: PlayerDataTypeIPID,
 }
 
 // PlayerListUpdate: PR packet update type: add or remove a player from the playerlist.

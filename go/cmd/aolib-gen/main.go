@@ -135,6 +135,8 @@ type Schema struct {
 	IsObject          bool
 	XFantaUnescapeAmp bool
 	XFantaSuffixOf    string
+	XFantaSeparator   string
+	XJSONOnly         bool
 	Ref               string
 	TypeStr           string
 	Const             string
@@ -161,6 +163,8 @@ func schemaFromJSON(name string, o *ojson) *Schema {
 	s.XWireBits = o.intSlice("x-wire-bits")
 	s.XFantaUnescapeAmp = o.has("x-fanta-unescape-amp")
 	s.XFantaSuffixOf = o.str("x-fanta-suffix-of")
+	s.XFantaSeparator = o.str("x-fanta-separator")
+	s.XJSONOnly = o.has("x-json-only")
 	s.TypeStr = o.str("type")
 	if s.TypeStr == "object" {
 		s.IsObject = true
@@ -636,12 +640,19 @@ func subfieldDecode(expr string, s *Schema) string {
 // emitItemStruct writes the element struct for an object-array plus its
 // wireFields (encode one object slot) and parse helper (decode one object
 // slot). Subfields are joined/split on "&", the generic object wire form.
-func emitItemStruct(b *strings.Builder, name string, item *Schema) {
+func emitItemStruct(b *strings.Builder, name string, item *Schema, jsonOnly bool, enumNames, typeNames map[string]*Schema) {
 	fmt.Fprintf(b, "type %s struct {\n", name)
 	for _, sp := range item.Properties {
-		fmt.Fprintf(b, "\t%s %s `json:%q`\n", pascalCase(sp.Name), subfieldType(sp.Schema), sp.Name)
+		ft := subfieldType(sp.Schema)
+		if jsonOnly {
+			ft = fieldType(&sp, enumNames, typeNames)
+		}
+		fmt.Fprintf(b, "\t%s %s `json:%q`\n", pascalCase(sp.Name), ft, sp.Name)
 	}
 	b.WriteString("}\n\n")
+	if jsonOnly {
+		return // no FantaCode form, so no wire helpers
+	}
 
 	var encs []string
 	for _, sp := range item.Properties {
@@ -664,10 +675,10 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 		// Element structs for any object-array fields, emitted before the packet.
 		for _, p := range s.Properties {
 			if isObjectArray(p.Schema) {
-				emitItemStruct(&b, itemTypeName(s.Name, p.Name), p.Schema.Items)
+				emitItemStruct(&b, itemTypeName(s.Name, p.Name), p.Schema.Items, s.XJSONOnly, enumNames, typeNames)
 			}
 			if isInlineObject(p.Schema) {
-				emitItemStruct(&b, s.Name+pascalCase(p.Name), p.Schema)
+				emitItemStruct(&b, s.Name+pascalCase(p.Name), p.Schema, s.XJSONOnly, enumNames, typeNames)
 			}
 		}
 		b.WriteString("// " + s.Name + ": " + strings.TrimSpace(s.Description) + "\n")
@@ -737,6 +748,12 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 		if len(fills) > 0 {
 			fmt.Fprintf(&b, "func (p *%s) withDefaults() Outgoing {\n\tc := *p\n%s\treturn &c\n}\n\n", s.Name, strings.Join(fills, ""))
 		}
+		// x-json-only packets have no FantaCode form: Encode refuses them.
+		if s.XJSONOnly {
+			fmt.Fprintf(&b, "func (p *%s) jsonOnly() {}\n\n", s.Name)
+			fmt.Fprintf(&b, "func (p *%s) Args() []string { return nil }\n\n", s.Name)
+			continue
+		}
 		// x-fanta-codec packets hand-write Args and Parse in codecs.go.
 		if s.XFantaCodec != "" {
 			continue
@@ -753,6 +770,8 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 
 			if p.Schema.TypeStr == "array" {
 				switch {
+				case p.Schema.XFantaSeparator != "":
+					fmt.Fprintf(&b, "\targs = append(args, joinList(p.%s, %q))\n", pascalCase(p.Name), p.Schema.XFantaSeparator)
 				case isObjectArray(p.Schema):
 					fmt.Fprintf(&b, "\tfor _, it := range p.%s {\n\t\targs = append(args, it.wireFields())\n\t}\n", pascalCase(p.Name))
 				case enumArrayOf(&p, enumNames) != nil:
@@ -793,7 +812,7 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 		b.WriteString("\treturn args\n}\n\n")
 		needsGet := false
 		for _, p := range s.Properties {
-			if p.Schema.Const == "" && p.Schema.TypeStr != "array" {
+			if p.Schema.Const == "" && (p.Schema.TypeStr != "array" || p.Schema.XFantaSeparator != "") {
 				needsGet = true
 				break
 			}
@@ -816,6 +835,10 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 			}
 
 			if p.Schema.TypeStr == "array" {
+				if p.Schema.XFantaSeparator != "" {
+					fmt.Fprintf(&b, "\tp.%s = splitList(get(cursor), %q)\n\tcursor++\n", pascalCase(p.Name), p.Schema.XFantaSeparator)
+					continue
+				}
 				if isObjectArray(p.Schema) {
 					item := itemTypeName(s.Name, p.Name)
 					fmt.Fprintf(&b, "\tfor _, slot := range body[cursor:] {\n\t\tp.%s = append(p.%s, parse%s(slot))\n\t}\n", pascalCase(p.Name), pascalCase(p.Name), item)
@@ -873,13 +896,19 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 }
 
 func emitRegistry(packets []*Schema) string {
-	var c2s, s2c []*Schema
+	var c2s, s2c, c2sFanta, s2cFanta []*Schema
 	for _, s := range packets {
 		switch s.XReceiver {
 		case "server":
 			c2s = append(c2s, s)
+			if !s.XJSONOnly {
+				c2sFanta = append(c2sFanta, s)
+			}
 		case "client":
 			s2c = append(s2c, s)
+			if !s.XJSONOnly {
+				s2cFanta = append(s2cFanta, s)
+			}
 		}
 	}
 	var b strings.Builder
@@ -888,12 +917,12 @@ func emitRegistry(packets []*Schema) string {
 	b.WriteString("// decoder turns a positional body into its typed packet struct.\n")
 	b.WriteString("type decoder func(body []string) (any, error)\n\n")
 	b.WriteString("var c2sDecoders = map[string]decoder{\n")
-	for _, s := range c2s {
+	for _, s := range c2sFanta {
 		fmt.Fprintf(&b, "\t%q: func(b []string) (any, error) { return validated(Parse%s(b)) },\n", s.Header, s.Name)
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("var s2cDecoders = map[string]decoder{\n")
-	for _, s := range s2c {
+	for _, s := range s2cFanta {
 		fmt.Fprintf(&b, "\t%q: func(b []string) (any, error) { return validated(Parse%s(b)) },\n", s.Header, s.Name)
 	}
 	b.WriteString("}\n\n")

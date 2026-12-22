@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMLToClient.schema.json",
+  "title": "CML",
+  "description": "The commands the player may use; sent again whenever they change.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CML"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One command per entry, each a JSON object as text: `name`, `aliases`, `description`, `forms` and its arguments."
+    }
+  },
+  "required": [
+    "$header",
+    "commands"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

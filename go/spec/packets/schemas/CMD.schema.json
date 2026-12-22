@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMD.schema.json",
+  "title": "CMD",
+  "description": "Runs a slash command without an OOC line around it; akashi's `command_packets` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CMD"
+    },
+    "name": {
+      "type": "string",
+      "description": "OOC name, as a CT would carry it."
+    },
+    "command": {
+      "type": "string",
+      "description": "Command name without its slash."
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The typed line after the command, split at every single space with empty parts kept, so the server can put it together again."
+    }
+  },
+  "required": [
+    "$header",
+    "name",
+    "command",
+    "arguments"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}

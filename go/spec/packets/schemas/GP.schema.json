@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/GP.schema.json",
+  "title": "GP",
+  "description": "The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "GP"
+    },
+    "group_id": {
+      "type": "string",
+      "description": "Identifies the group."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One member, front first; the speaker is one of them.",
+        "properties": {
+          "uid": {
+            "type": "number",
+            "description": "Player ID of the member."
+          },
+          "char_id": {
+            "type": "number",
+            "description": "Character the member plays."
+          },
+          "name": {
+            "type": "string",
+            "description": "Character folder name."
+          },
+          "emote": {
+            "type": "string",
+            "description": "Emote the member shows."
+          },
+          "side": {
+            "type": "string",
+            "description": "Position the member stands at."
+          },
+          "offset": {
+            "$ref": "../../types/Offset.schema.json",
+            "description": "Sprite offset in percent of the viewport."
+          },
+          "flip": {
+            "$ref": "../../types/Flip.schema.json",
+            "description": "Mirror the member's sprite."
+          },
+          "order": {
+            "type": "number",
+            "description": "Z-order within the group; lower is further front."
+          }
+        },
+        "required": [
+          "uid",
+          "char_id",
+          "name",
+          "emote",
+          "side",
+          "offset",
+          "flip",
+          "order"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Members of the group, front first."
+    }
+  },
+  "required": [
+    "$header",
+    "group_id",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client",
+  "x-json-only": true
+}

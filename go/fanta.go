@@ -139,3 +139,24 @@ func strsToInts(ss []string) []int {
 	}
 	return out
 }
+
+// joinList packs a string list into one slot: each item escaped, joined by sep.
+func joinList(items []string, sep string) string {
+	esc := make([]string, len(items))
+	for i, it := range items {
+		esc[i] = escapeFanta(it)
+	}
+	return strings.Join(esc, sep)
+}
+
+// splitList is joinList's inverse; an empty slot is an empty list.
+func splitList(slot, sep string) []string {
+	out := []string{}
+	if slot == "" {
+		return out
+	}
+	for _, it := range strings.Split(slot, sep) {
+		out = append(out, unescapeFanta(it))
+	}
+	return out
+}

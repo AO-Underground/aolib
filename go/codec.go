@@ -36,6 +36,9 @@ func Encode(p Outgoing, mode WireMode) ([]byte, error) {
 		}
 		return appendExtras(p, raw)
 	case WireFanta:
+		if _, ok := p.(interface{ jsonOnly() }); ok {
+			return nil, fmt.Errorf("aolib: %s has no FantaCode form; encode it as JSON", p.Header())
+		}
 		if err := validatePacket(p); err != nil {
 			return nil, err
 		}

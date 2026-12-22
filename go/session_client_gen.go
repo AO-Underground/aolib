@@ -2,20 +2,27 @@
 
 package aolib
 
-func (c *ClientSession) SendARUP(p *ARUP) { c.s.send(p) }
-func (c *ClientSession) SendASS(p *ASS)   { c.s.send(p) }
-func (c *ClientSession) SendAUTH(p *AUTH) { c.s.send(p) }
-func (c *ClientSession) SendBB(p *BB)     { c.s.send(p) }
-func (c *ClientSession) SendBD(p *BD)     { c.s.send(p) }
-func (c *ClientSession) SendBN(p *BN)     { c.s.send(p) }
+func (c *ClientSession) OnAP(h func(*APToServer)) { c.s.on("AP", func(p any) { h(p.(*APToServer)) }) }
+func (c *ClientSession) SendAP(p *APToClient)     { c.s.send(p) }
+func (c *ClientSession) SendARUP(p *ARUP)         { c.s.send(p) }
+func (c *ClientSession) SendASS(p *ASS)           { c.s.send(p) }
+func (c *ClientSession) SendAUTH(p *AUTH)         { c.s.send(p) }
+func (c *ClientSession) SendBB(p *BB)             { c.s.send(p) }
+func (c *ClientSession) SendBD(p *BD)             { c.s.send(p) }
+func (c *ClientSession) SendBN(p *BN)             { c.s.send(p) }
 func (c *ClientSession) OnCASEA(h func(*CASEAToServer)) {
 	c.s.on("CASEA", func(p any) { h(p.(*CASEAToServer)) })
 }
-func (c *ClientSession) SendCASEA(p *CASEAToClient)   { c.s.send(p) }
-func (c *ClientSession) OnCC(h func(*CC))             { c.s.on("CC", func(p any) { h(p.(*CC)) }) }
-func (c *ClientSession) OnCH(h func(*CH))             { c.s.on("CH", func(p any) { h(p.(*CH)) }) }
-func (c *ClientSession) SendCHECK(p *CHECK)           { c.s.send(p) }
-func (c *ClientSession) SendCI(p *CI)                 { c.s.send(p) }
+func (c *ClientSession) SendCASEA(p *CASEAToClient) { c.s.send(p) }
+func (c *ClientSession) OnCC(h func(*CC))           { c.s.on("CC", func(p any) { h(p.(*CC)) }) }
+func (c *ClientSession) OnCH(h func(*CH))           { c.s.on("CH", func(p any) { h(p.(*CH)) }) }
+func (c *ClientSession) SendCHECK(p *CHECK)         { c.s.send(p) }
+func (c *ClientSession) SendCI(p *CI)               { c.s.send(p) }
+func (c *ClientSession) OnCMD(h func(*CMD))         { c.s.on("CMD", func(p any) { h(p.(*CMD)) }) }
+func (c *ClientSession) OnCML(h func(*CMLToServer)) {
+	c.s.on("CML", func(p any) { h(p.(*CMLToServer)) })
+}
+func (c *ClientSession) SendCML(p *CMLToClient)       { c.s.send(p) }
 func (c *ClientSession) OnCT(h func(*CTToServer))     { c.s.on("CT", func(p any) { h(p.(*CTToServer)) }) }
 func (c *ClientSession) SendCT(p *CTToClient)         { c.s.send(p) }
 func (c *ClientSession) SendCharsCheck(p *CharsCheck) { c.s.send(p) }
@@ -27,6 +34,7 @@ func (c *ClientSession) SendEM(p *EM)                 { c.s.send(p) }
 func (c *ClientSession) SendFA(p *FA)                 { c.s.send(p) }
 func (c *ClientSession) SendFL(p *FL)                 { c.s.send(p) }
 func (c *ClientSession) SendFM(p *FM)                 { c.s.send(p) }
+func (c *ClientSession) SendGP(p *GP)                 { c.s.send(p) }
 func (c *ClientSession) OnHI(h func(*HI))             { c.s.on("HI", func(p any) { h(p.(*HI)) }) }
 func (c *ClientSession) OnHP(h func(*HPToServer))     { c.s.on("HP", func(p any) { h(p.(*HPToServer)) }) }
 func (c *ClientSession) SendHP(p *HPToClient)         { c.s.send(p) }
@@ -39,31 +47,44 @@ func (c *ClientSession) SendLE(p *LE)                 { c.s.send(p) }
 func (c *ClientSession) OnMA(h func(*MA))             { c.s.on("MA", func(p any) { h(p.(*MA)) }) }
 func (c *ClientSession) OnMC(h func(*MCToServer))     { c.s.on("MC", func(p any) { h(p.(*MCToServer)) }) }
 func (c *ClientSession) SendMC(p *MCToClient)         { c.s.send(p) }
-func (c *ClientSession) OnMS(h func(*MSToServer))     { c.s.on("MS", func(p any) { h(p.(*MSToServer)) }) }
-func (c *ClientSession) SendMS(p *MSToClient)         { c.s.send(p) }
-func (c *ClientSession) OnPE(h func(*PE))             { c.s.on("PE", func(p any) { h(p.(*PE)) }) }
-func (c *ClientSession) SendPN(p *PN)                 { c.s.send(p) }
-func (c *ClientSession) SendPR(p *PR)                 { c.s.send(p) }
-func (c *ClientSession) SendPU(p *PU)                 { c.s.send(p) }
-func (c *ClientSession) SendPV(p *PV)                 { c.s.send(p) }
-func (c *ClientSession) OnRC(h func(*RC))             { c.s.on("RC", func(p any) { h(p.(*RC)) }) }
-func (c *ClientSession) OnRD(h func(*RD))             { c.s.on("RD", func(p any) { h(p.(*RD)) }) }
-func (c *ClientSession) OnRM(h func(*RM))             { c.s.on("RM", func(p any) { h(p.(*RM)) }) }
-func (c *ClientSession) SendRMC(p *RMC)               { c.s.send(p) }
-func (c *ClientSession) OnRT(h func(*RTToServer))     { c.s.on("RT", func(p any) { h(p.(*RTToServer)) }) }
-func (c *ClientSession) SendRT(p *RTToClient)         { c.s.send(p) }
-func (c *ClientSession) SendSC(p *SC)                 { c.s.send(p) }
+func (c *ClientSession) OnMEX(h func(*MEXToServer)) {
+	c.s.on("MEX", func(p any) { h(p.(*MEXToServer)) })
+}
+func (c *ClientSession) SendMEX(p *MEXToClient)   { c.s.send(p) }
+func (c *ClientSession) OnMS(h func(*MSToServer)) { c.s.on("MS", func(p any) { h(p.(*MSToServer)) }) }
+func (c *ClientSession) SendMS(p *MSToClient)     { c.s.send(p) }
+func (c *ClientSession) SendMU(p *MU)             { c.s.send(p) }
+func (c *ClientSession) OnPE(h func(*PE))         { c.s.on("PE", func(p any) { h(p.(*PE)) }) }
+func (c *ClientSession) SendPN(p *PN)             { c.s.send(p) }
+func (c *ClientSession) SendPR(p *PR)             { c.s.send(p) }
+func (c *ClientSession) SendPU(p *PU)             { c.s.send(p) }
+func (c *ClientSession) SendPV(p *PV)             { c.s.send(p) }
+func (c *ClientSession) OnRC(h func(*RC))         { c.s.on("RC", func(p any) { h(p.(*RC)) }) }
+func (c *ClientSession) OnRD(h func(*RD))         { c.s.on("RD", func(p any) { h(p.(*RD)) }) }
+func (c *ClientSession) OnRM(h func(*RM))         { c.s.on("RM", func(p any) { h(p.(*RM)) }) }
+func (c *ClientSession) SendRMC(p *RMC)           { c.s.send(p) }
+func (c *ClientSession) OnRP(h func(*RP))         { c.s.on("RP", func(p any) { h(p.(*RP)) }) }
+func (c *ClientSession) OnRT(h func(*RTToServer)) { c.s.on("RT", func(p any) { h(p.(*RTToServer)) }) }
+func (c *ClientSession) SendRT(p *RTToClient)     { c.s.send(p) }
+func (c *ClientSession) SendSC(p *SC)             { c.s.send(p) }
+func (c *ClientSession) SendSD(p *SD)             { c.s.send(p) }
 func (c *ClientSession) OnSETCASE(h func(*SETCASE)) {
 	c.s.on("SETCASE", func(p any) { h(p.(*SETCASE)) })
 }
-func (c *ClientSession) SendSI(p *SI)             { c.s.send(p) }
-func (c *ClientSession) SendSM(p *SM)             { c.s.send(p) }
-func (c *ClientSession) SendSP(p *SP)             { c.s.send(p) }
-func (c *ClientSession) SendST(p *ST)             { c.s.send(p) }
+func (c *ClientSession) SendSI(p *SI) { c.s.send(p) }
+func (c *ClientSession) SendSM(p *SM) { c.s.send(p) }
+func (c *ClientSession) SendSP(p *SP) { c.s.send(p) }
+func (c *ClientSession) SendST(p *ST) { c.s.send(p) }
+func (c *ClientSession) OnSTL(h func(*STLToServer)) {
+	c.s.on("STL", func(p any) { h(p.(*STLToServer)) })
+}
+func (c *ClientSession) SendSTL(p *STLToClient)   { c.s.send(p) }
 func (c *ClientSession) SendTI(p *TI)             { c.s.send(p) }
+func (c *ClientSession) SendUM(p *UM)             { c.s.send(p) }
 func (c *ClientSession) OnZZ(h func(*ZZToServer)) { c.s.on("ZZ", func(p any) { h(p.(*ZZToServer)) }) }
 func (c *ClientSession) SendZZ(p *ZZToClient)     { c.s.send(p) }
 func (c *ClientSession) OnAskchaa(h func(*Askchaa)) {
 	c.s.on("askchaa", func(p any) { h(p.(*Askchaa)) })
 }
-func (c *ClientSession) SendDecryptor(p *Decryptor) { c.s.send(p) }
+func (c *ClientSession) SendCheckconnection(p *Checkconnection) { c.s.send(p) }
+func (c *ClientSession) SendDecryptor(p *Decryptor)             { c.s.send(p) }

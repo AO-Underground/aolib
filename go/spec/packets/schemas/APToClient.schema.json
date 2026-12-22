@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/APToClient.schema.json",
+  "title": "AP",
+  "description": "Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "AP"
+    },
+    "player_id": {
+      "type": "number",
+      "description": "Number of the new player, or -1 when refused."
+    },
+    "refusal": {
+      "type": "string",
+      "description": "Why no player was added; empty when one was.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header",
+    "player_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

@@ -26,6 +26,8 @@ func TestDispatchCoversSpec(t *testing.T) {
 
 	wantC2S := map[string]struct{}{}
 	wantS2C := map[string]struct{}{}
+	fantaC2S := map[string]struct{}{}
+	fantaS2C := map[string]struct{}{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".schema.json") {
 			continue
@@ -41,6 +43,7 @@ func TestDispatchCoversSpec(t *testing.T) {
 				} `json:"$header"`
 			} `json:"properties"`
 			XReceiver string `json:"x-receiver"`
+			JSONOnly  bool   `json:"x-json-only"`
 		}
 		if err := json.Unmarshal(raw, &s); err != nil {
 			t.Fatalf("%s: %v", e.Name(), err)
@@ -53,15 +56,21 @@ func TestDispatchCoversSpec(t *testing.T) {
 		switch s.XReceiver {
 		case "server":
 			wantC2S[h] = struct{}{}
+			if !s.JSONOnly {
+				fantaC2S[h] = struct{}{}
+			}
 		case "client":
 			wantS2C[h] = struct{}{}
+			if !s.JSONOnly {
+				fantaS2C[h] = struct{}{}
+			}
 		default:
 			t.Errorf("%s: x-receiver must be client|server, got %q", e.Name(), s.XReceiver)
 		}
 	}
 
-	checkCoverage(t, "c2s FantaCode", wantC2S, regKeys(c2sDecoders))
-	checkCoverage(t, "s2c FantaCode", wantS2C, regKeys(s2cDecoders))
+	checkCoverage(t, "c2s FantaCode", fantaC2S, regKeys(c2sDecoders))
+	checkCoverage(t, "s2c FantaCode", fantaS2C, regKeys(s2cDecoders))
 	checkCoverage(t, "c2s JSON", wantC2S, regKeys(c2sJSON))
 	checkCoverage(t, "s2c JSON", wantS2C, regKeys(s2cJSON))
 
