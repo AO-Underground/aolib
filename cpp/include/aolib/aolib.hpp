@@ -21,6 +21,7 @@
 #include "aolib/session.hpp"
 #include "aolib/custom.hpp"
 #include "aolib/charini.hpp"
+#include "aolib/playermark.hpp"
 
 namespace aolib {
 // Library version string.

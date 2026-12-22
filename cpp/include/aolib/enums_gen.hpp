@@ -402,6 +402,7 @@ enum class PlayerDataType {
     char_name,
     showname,
     area_id,
+    ipid,
 };
 
 inline const char* player_data_type_to_string(PlayerDataType v) {
@@ -410,6 +411,7 @@ inline const char* player_data_type_to_string(PlayerDataType v) {
         case PlayerDataType::char_name: return "char_name";
         case PlayerDataType::showname: return "showname";
         case PlayerDataType::area_id: return "area_id";
+        case PlayerDataType::ipid: return "ipid";
     }
     return "";
 }
@@ -419,6 +421,7 @@ inline PlayerDataType player_data_type_from_string(const std::string& s) {
     if (s == "char_name") return PlayerDataType::char_name;
     if (s == "showname") return PlayerDataType::showname;
     if (s == "area_id") return PlayerDataType::area_id;
+    if (s == "ipid") return PlayerDataType::ipid;
     throw Error("aolib: unknown PlayerDataType value '" + s + "'");
 }
 
@@ -428,6 +431,7 @@ inline int player_data_type_to_wire(PlayerDataType v) {
         case PlayerDataType::char_name: return 1;
         case PlayerDataType::showname: return 2;
         case PlayerDataType::area_id: return 3;
+        case PlayerDataType::ipid: return 4;
     }
     return 0;
 }
@@ -438,6 +442,7 @@ inline PlayerDataType player_data_type_from_wire(int n) {
         case 1: return PlayerDataType::char_name;
         case 2: return PlayerDataType::showname;
         case 3: return PlayerDataType::area_id;
+        case 4: return PlayerDataType::ipid;
     }
     throw Error("aolib: unknown PlayerDataType wire value " + std::to_string(n));
 }

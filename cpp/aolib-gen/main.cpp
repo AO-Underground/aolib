@@ -145,6 +145,7 @@ struct PacketInfo {
     std::string header;
     std::string x_receiver;
     std::string x_fanta_codec;
+    bool x_json_only = false;
     std::string description;
     std::vector<PropInfo> props;  // ordered, excluding $header
 };
@@ -209,6 +210,7 @@ Model load_model(const fs::path& meta) {
         p.name = name;
         p.x_receiver = s.value("x-receiver", "");
         p.x_fanta_codec = s.value("x-fanta-codec", "");
+        p.x_json_only = s.value("x-json-only", false);
         p.description = s.value("description", "");
         if (s.contains("properties") && s["properties"].is_object()) {
             for (auto it = s["properties"].begin(); it != s["properties"].end(); ++it) {
@@ -542,6 +544,13 @@ void emit_args_field(std::string& out, const PacketInfo& p, const PropInfo& prop
     const ordered_json& s = prop.schema;
     if (has_const(s)) { out += "    args.push_back(" + cpp_string_literal(s["const"].get<std::string>()) + ");\n"; return; }
     if (s.value("x-fanta-suffix-of", "") != "") return;
+    if (json_type(s) == "array" && s.contains("x-fanta-separator")) {
+        std::string sep = s["x-fanta-separator"].get<std::string>();
+        out += "    {\n        std::string slot;\n        for (std::size_t i = 0; i < " + key + ".size(); ++i) {\n";
+        out += "            if (i) slot += " + cpp_string_literal(sep) + ";\n";
+        out += "            slot += " + wenc(key + "[i]", s["items"], m) + ";\n        }\n        args.push_back(slot);\n    }\n";
+        return;
+    }
     if (json_type(s) == "array") {
         const ordered_json& it = s["items"];
         if (json_type(it) == "object") out += "    for (const auto& v : " + key + ") args.push_back(v.wire_fields());\n";
@@ -563,6 +572,13 @@ void emit_parse_field(std::string& out, const PacketInfo& p, const PropInfo& pro
     const ordered_json& s = prop.schema;
     if (has_const(s)) { out += "    cursor++;\n"; return; }
     if (s.value("x-fanta-suffix-of", "") != "") return;
+    if (json_type(s) == "array" && s.contains("x-fanta-separator")) {
+        std::string sep = s["x-fanta-separator"].get<std::string>();
+        out += "    if (cursor < body.size() && !body[cursor].empty()) {\n";
+        out += "        for (const auto& part : split_on(body[cursor], '" + sep + "', static_cast<int>(body[cursor].size()) + 1)) p." + key + ".push_back(" + wdec("part", key, s["items"], m) + ");\n";
+        out += "    }\n    cursor++;\n";
+        return;
+    }
     if (json_type(s) == "array") {
         const ordered_json& it = s["items"];
         if (json_type(it) == "object") out += "    for (std::size_t i = cursor; i < body.size(); ++i) p." + key + ".push_back(" + item_struct_name(p.name, key) + "::parse_item(body[i]));\n";
@@ -649,7 +665,7 @@ std::string emit_packets_header(const Model& m) {
                 sub.emplace_back(it.key(), it.value());
 
             out += "struct " + iname + " {\n";
-            for (const auto& [k, ss] : sub) out += "    " + scalar_type(ss) + " " + k + scalar_default_init(ss) + ";\n";
+            for (const auto& [k, ss] : sub) out += "    " + field_type(ss, m) + " " + k + member_init(ss, m) + ";\n";
             out += "\n    std::string wire_fields() const;\n";
             out += "    static " + iname + " parse_item(const std::string& s);\n";
             out += "    nlohmann::ordered_json to_json_object() const;\n";
@@ -672,7 +688,7 @@ std::string emit_packets_header(const Model& m) {
         out += "    std::vector<std::string> json_order() const override;\n";
         out += "    std::map<std::string, std::string> json_consts() const override;\n";
         out += "    std::vector<std::string> args() const override;\n";
-        out += "    static " + p.name + " parse(const std::vector<std::string>& body);\n";
+        if (!p.x_json_only) out += "    static " + p.name + " parse(const std::vector<std::string>& body);\n";
         out += "    nlohmann::ordered_json to_json_object() const override;\n";
         out += "    void from_json_object(const nlohmann::ordered_json& fields) override;\n";
         out += "};\n\n";
@@ -700,20 +716,20 @@ std::string emit_packets_cpp(const Model& m) {
                 sub.emplace_back(it.key(), it.value());
 
             out += "std::string " + iname + "::wire_fields() const {\n    return join_amp({";
-            for (std::size_t i = 0; i < sub.size(); ++i) { if (i) out += ", "; out += scalar_encode(sub[i].first, sub[i].second); }
+            for (std::size_t i = 0; i < sub.size(); ++i) { if (i) out += ", "; out += wenc(sub[i].first, sub[i].second, m); }
             out += "});\n}\n\n";
 
             out += iname + " " + iname + "::parse_item(const std::string& s) {\n    auto parts = split_amp(s, " + std::to_string(sub.size()) + ");\n    " + iname + " it;\n";
             for (std::size_t i = 0; i < sub.size(); ++i)
-                out += "    if (parts.size() > " + std::to_string(i) + ") it." + sub[i].first + " = " + scalar_decode("parts[" + std::to_string(i) + "]", iname + "." + sub[i].first, sub[i].second) + ";\n";
+                out += "    if (parts.size() > " + std::to_string(i) + ") it." + sub[i].first + " = " + wdec("parts[" + std::to_string(i) + "]", iname + "." + sub[i].first, sub[i].second, m) + ";\n";
             out += "    return it;\n}\n\n";
 
             out += "nlohmann::ordered_json " + iname + "::to_json_object() const {\n    nlohmann::ordered_json j;\n";
-            for (const auto& [k, ss] : sub) out += "    j[" + cpp_string_literal(k) + "] = " + k + ";\n";
+            for (const auto& [k, ss] : sub) out += "    j[" + cpp_string_literal(k) + "] = " + jenc(k, ss, m) + ";\n";
             out += "    return j;\n}\n\n";
 
             out += iname + " " + iname + "::from_json_object(const nlohmann::ordered_json& j) {\n    " + iname + " o;\n";
-            for (const auto& [k, ss] : sub) out += "    if (j.contains(" + cpp_string_literal(k) + ")) o." + k + " = j[" + cpp_string_literal(k) + "].get<" + scalar_type(ss) + ">();\n";
+            for (const auto& [k, ss] : sub) out += "    if (j.contains(" + cpp_string_literal(k) + ")) o." + k + " = " + jdec("j[" + cpp_string_literal(k) + "]", ss, m) + ";\n";
             out += "    return o;\n}\n\n";
         }
     }
@@ -737,14 +753,16 @@ std::string emit_packets_cpp(const Model& m) {
         }
 
         // args
-        if (p.x_fanta_codec.empty()) {
+        if (p.x_json_only) {
+            out += "std::vector<std::string> " + p.name + "::args() const {\n    throw Error(\"aolib: " + p.header + " has no FantaCode form\");\n}\n\n";
+        } else if (p.x_fanta_codec.empty()) {
             out += "std::vector<std::string> " + p.name + "::args() const {\n    std::vector<std::string> args;\n";
             for (const auto& prop : p.props) emit_args_field(out, p, prop, m);
             out += "    return args;\n}\n\n";
         }
 
         // parse
-        if (p.x_fanta_codec.empty()) {
+        if (p.x_fanta_codec.empty() && !p.x_json_only) {
             out += p.name + " " + p.name + "::parse(const std::vector<std::string>& body) {\n    " + p.name + " p;\n    std::size_t cursor = 0;\n";
             for (const auto& prop : p.props) emit_parse_field(out, p, prop, m);
             out += "    return p;\n}\n\n";
@@ -801,12 +819,12 @@ std::string emit_registry_cpp(const Model& m) {
     }
 
     out += "const std::map<std::string, FantaDecoder> c2s_decoders = {\n";
-    for (const auto* p : c2s)
+    for (const auto* p : c2s) if (!p->x_json_only)
         out += "    {" + cpp_string_literal(p->header) + ", [](const std::vector<std::string>& b) { auto p = " + p->name + "::parse(b); validate_packet(p); return std::any{std::shared_ptr<Outgoing>(std::make_shared<" + p->name + ">(std::move(p)))}; }},\n";
     out += "};\n\n";
 
     out += "const std::map<std::string, FantaDecoder> s2c_decoders = {\n";
-    for (const auto* p : s2c)
+    for (const auto* p : s2c) if (!p->x_json_only)
         out += "    {" + cpp_string_literal(p->header) + ", [](const std::vector<std::string>& b) { auto p = " + p->name + "::parse(b); validate_packet(p); return std::any{std::shared_ptr<Outgoing>(std::make_shared<" + p->name + ">(std::move(p)))}; }},\n";
     out += "};\n\n";
 

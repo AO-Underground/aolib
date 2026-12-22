@@ -112,6 +112,50 @@ FMMusicListItem FMMusicListItem::from_json_object(const nlohmann::ordered_json& 
     return o;
 }
 
+std::string GPMembersItem::wire_fields() const {
+    return join_amp({std::to_string(uid), std::to_string(char_id), escape_fanta(name), escape_fanta(emote), escape_fanta(side), offset_to_wire(offset), std::to_string(flip_to_wire(flip)), std::to_string(order)});
+}
+
+GPMembersItem GPMembersItem::parse_item(const std::string& s) {
+    auto parts = split_amp(s, 8);
+    GPMembersItem it;
+    if (parts.size() > 0) it.uid = parse_wire_int(parts[0], "GPMembersItem.uid");
+    if (parts.size() > 1) it.char_id = parse_wire_int(parts[1], "GPMembersItem.char_id");
+    if (parts.size() > 2) it.name = unescape_fanta(parts[2]);
+    if (parts.size() > 3) it.emote = unescape_fanta(parts[3]);
+    if (parts.size() > 4) it.side = unescape_fanta(parts[4]);
+    if (parts.size() > 5) it.offset = offset_from_wire(parts[5]);
+    if (parts.size() > 6) it.flip = flip_from_wire(parse_wire_int(parts[6], "GPMembersItem.flip"));
+    if (parts.size() > 7) it.order = parse_wire_int(parts[7], "GPMembersItem.order");
+    return it;
+}
+
+nlohmann::ordered_json GPMembersItem::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["uid"] = uid;
+    j["char_id"] = char_id;
+    j["name"] = name;
+    j["emote"] = emote;
+    j["side"] = side;
+    j["offset"] = offset.to_json_object();
+    j["flip"] = flip_to_string(flip);
+    j["order"] = order;
+    return j;
+}
+
+GPMembersItem GPMembersItem::from_json_object(const nlohmann::ordered_json& j) {
+    GPMembersItem o;
+    if (j.contains("uid")) o.uid = j["uid"].get<int>();
+    if (j.contains("char_id")) o.char_id = j["char_id"].get<int>();
+    if (j.contains("name")) o.name = j["name"].get<std::string>();
+    if (j.contains("emote")) o.emote = j["emote"].get<std::string>();
+    if (j.contains("side")) o.side = j["side"].get<std::string>();
+    if (j.contains("offset")) o.offset = Offset::from_json_object(j["offset"]);
+    if (j.contains("flip")) o.flip = flip_from_string(j["flip"].get<std::string>());
+    if (j.contains("order")) o.order = j["order"].get<int>();
+    return o;
+}
+
 std::string LEEvidenceItem::wire_fields() const {
     return join_amp({escape_fanta(name), escape_fanta(description), escape_fanta(image)});
 }
@@ -191,6 +235,70 @@ SMMusicListItem SMMusicListItem::from_json_object(const nlohmann::ordered_json& 
     SMMusicListItem o;
     if (j.contains("name")) o.name = j["name"].get<std::string>();
     return o;
+}
+
+std::vector<std::string> APToClient::json_order() const {
+    return {"player_id", "refusal"};
+}
+
+std::map<std::string, std::string> APToClient::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> APToClient::args() const {
+    std::vector<std::string> args;
+    args.push_back(std::to_string(player_id));
+    args.push_back(escape_fanta(refusal));
+    return args;
+}
+
+APToClient APToClient::parse(const std::vector<std::string>& body) {
+    APToClient p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.player_id = parse_wire_int(body[cursor], "player_id");
+    cursor++;
+    if (cursor < body.size()) p.refusal = unescape_fanta(body[cursor]);
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json APToClient::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["player_id"] = player_id;
+    j["refusal"] = refusal;
+    return j;
+}
+
+void APToClient::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("player_id")) player_id = j["player_id"].get<int>();
+    if (j.contains("refusal")) refusal = j["refusal"].get<std::string>();
+}
+
+std::vector<std::string> APToServer::json_order() const {
+    return {};
+}
+
+std::map<std::string, std::string> APToServer::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> APToServer::args() const {
+    std::vector<std::string> args;
+    return args;
+}
+
+APToServer APToServer::parse(const std::vector<std::string>& body) {
+    APToServer p;
+    std::size_t cursor = 0;
+    return p;
+}
+
+nlohmann::ordered_json APToServer::to_json_object() const {
+    nlohmann::ordered_json j;
+    return j;
+}
+
+void APToServer::from_json_object(const nlohmann::ordered_json& j) {
 }
 
 std::vector<std::string> ARUP::json_order() const {
@@ -624,6 +732,115 @@ void CI::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("entries")) { entries.clear(); for (const auto& v : j["entries"]) entries.push_back(CIEntriesItem::from_json_object(v)); }
 }
 
+std::vector<std::string> CMD::json_order() const {
+    return {"name", "command", "arguments"};
+}
+
+std::map<std::string, std::string> CMD::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> CMD::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(name));
+    args.push_back(escape_fanta(command));
+    for (const auto& v : arguments) args.push_back(escape_fanta(v));
+    return args;
+}
+
+CMD CMD::parse(const std::vector<std::string>& body) {
+    CMD p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.name = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.command = unescape_fanta(body[cursor]);
+    cursor++;
+    for (std::size_t i = cursor; i < body.size(); ++i) p.arguments.push_back(unescape_fanta(body[i]));
+    cursor = body.size();
+    return p;
+}
+
+nlohmann::ordered_json CMD::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["name"] = name;
+    j["command"] = command;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : arguments) a.push_back(v);
+        j["arguments"] = a;
+    }
+    return j;
+}
+
+void CMD::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("name")) name = j["name"].get<std::string>();
+    if (j.contains("command")) command = j["command"].get<std::string>();
+    if (j.contains("arguments")) arguments = j["arguments"].get<std::vector<std::string>>();
+}
+
+std::vector<std::string> CMLToClient::json_order() const {
+    return {"commands"};
+}
+
+std::map<std::string, std::string> CMLToClient::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> CMLToClient::args() const {
+    std::vector<std::string> args;
+    for (const auto& v : commands) args.push_back(escape_fanta(v));
+    return args;
+}
+
+CMLToClient CMLToClient::parse(const std::vector<std::string>& body) {
+    CMLToClient p;
+    std::size_t cursor = 0;
+    for (std::size_t i = cursor; i < body.size(); ++i) p.commands.push_back(unescape_fanta(body[i]));
+    cursor = body.size();
+    return p;
+}
+
+nlohmann::ordered_json CMLToClient::to_json_object() const {
+    nlohmann::ordered_json j;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : commands) a.push_back(v);
+        j["commands"] = a;
+    }
+    return j;
+}
+
+void CMLToClient::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("commands")) commands = j["commands"].get<std::vector<std::string>>();
+}
+
+std::vector<std::string> CMLToServer::json_order() const {
+    return {};
+}
+
+std::map<std::string, std::string> CMLToServer::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> CMLToServer::args() const {
+    std::vector<std::string> args;
+    return args;
+}
+
+CMLToServer CMLToServer::parse(const std::vector<std::string>& body) {
+    CMLToServer p;
+    std::size_t cursor = 0;
+    return p;
+}
+
+nlohmann::ordered_json CMLToServer::to_json_object() const {
+    nlohmann::ordered_json j;
+    return j;
+}
+
+void CMLToServer::from_json_object(const nlohmann::ordered_json& j) {
+}
+
 std::vector<std::string> CTToClient::json_order() const {
     return {"name", "message", "is_from_server"};
 }
@@ -1029,6 +1246,34 @@ nlohmann::ordered_json FM::to_json_object() const {
 
 void FM::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("music_list")) { music_list.clear(); for (const auto& v : j["music_list"]) music_list.push_back(FMMusicListItem::from_json_object(v)); }
+}
+
+std::vector<std::string> GP::json_order() const {
+    return {"group_id", "members"};
+}
+
+std::map<std::string, std::string> GP::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> GP::args() const {
+    throw Error("aolib: GP has no FantaCode form");
+}
+
+nlohmann::ordered_json GP::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["group_id"] = group_id;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : members) a.push_back(v.to_json_object());
+        j["members"] = a;
+    }
+    return j;
+}
+
+void GP::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("group_id")) group_id = j["group_id"].get<std::string>();
+    if (j.contains("members")) { members.clear(); for (const auto& v : j["members"]) members.push_back(GPMembersItem::from_json_object(v)); }
 }
 
 std::vector<std::string> HI::json_order() const {
@@ -1494,6 +1739,85 @@ void MCToServer::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("effects")) effects = MusicEffects::from_json_object(j["effects"]);
 }
 
+std::vector<std::string> MEXToClient::json_order() const {
+    return {"look", "text_effects", "partner_look"};
+}
+
+std::map<std::string, std::string> MEXToClient::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> MEXToClient::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(look));
+    args.push_back(escape_fanta(text_effects));
+    args.push_back(escape_fanta(partner_look));
+    return args;
+}
+
+MEXToClient MEXToClient::parse(const std::vector<std::string>& body) {
+    MEXToClient p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.look = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.text_effects = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.partner_look = unescape_fanta(body[cursor]);
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json MEXToClient::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["look"] = look;
+    j["text_effects"] = text_effects;
+    j["partner_look"] = partner_look;
+    return j;
+}
+
+void MEXToClient::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("look")) look = j["look"].get<std::string>();
+    if (j.contains("text_effects")) text_effects = j["text_effects"].get<std::string>();
+    if (j.contains("partner_look")) partner_look = j["partner_look"].get<std::string>();
+}
+
+std::vector<std::string> MEXToServer::json_order() const {
+    return {"look", "text_effects"};
+}
+
+std::map<std::string, std::string> MEXToServer::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> MEXToServer::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(look));
+    args.push_back(escape_fanta(text_effects));
+    return args;
+}
+
+MEXToServer MEXToServer::parse(const std::vector<std::string>& body) {
+    MEXToServer p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.look = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.text_effects = unescape_fanta(body[cursor]);
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json MEXToServer::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["look"] = look;
+    j["text_effects"] = text_effects;
+    return j;
+}
+
+void MEXToServer::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("look")) look = j["look"].get<std::string>();
+    if (j.contains("text_effects")) text_effects = j["text_effects"].get<std::string>();
+}
+
 std::vector<std::string> MSToClient::json_order() const {
     return {"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "paired_name", "paired_emote", "offset", "paired_offset", "paired_flip", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect"};
 }
@@ -1844,6 +2168,38 @@ void MSToServer::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("effect")) effect = Effect::from_json_object(j["effect"]);
 }
 
+std::vector<std::string> MU::json_order() const {
+    return {"char_id"};
+}
+
+std::map<std::string, std::string> MU::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> MU::args() const {
+    std::vector<std::string> args;
+    args.push_back(std::to_string(char_id));
+    return args;
+}
+
+MU MU::parse(const std::vector<std::string>& body) {
+    MU p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.char_id = parse_wire_int(body[cursor], "char_id");
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json MU::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["char_id"] = char_id;
+    return j;
+}
+
+void MU::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("char_id")) char_id = j["char_id"].get<int>();
+}
+
 std::vector<std::string> PE::json_order() const {
     return {"name", "description", "image"};
 }
@@ -2159,6 +2515,33 @@ void RMC::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("to_time")) to_time = j["to_time"].get<std::string>();
 }
 
+std::vector<std::string> RP::json_order() const {
+    return {};
+}
+
+std::map<std::string, std::string> RP::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> RP::args() const {
+    std::vector<std::string> args;
+    return args;
+}
+
+RP RP::parse(const std::vector<std::string>& body) {
+    RP p;
+    std::size_t cursor = 0;
+    return p;
+}
+
+nlohmann::ordered_json RP::to_json_object() const {
+    nlohmann::ordered_json j;
+    return j;
+}
+
+void RP::from_json_object(const nlohmann::ordered_json& j) {
+}
+
 std::vector<std::string> RTToClient::json_order() const {
     return {"animation", "name"};
 }
@@ -2233,6 +2616,51 @@ nlohmann::ordered_json SC::to_json_object() const {
 
 void SC::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("char_data")) { char_data.clear(); for (const auto& v : j["char_data"]) char_data.push_back(SCCharDataItem::from_json_object(v)); }
+}
+
+std::vector<std::string> SD::json_order() const {
+    return {"positions"};
+}
+
+std::map<std::string, std::string> SD::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> SD::args() const {
+    std::vector<std::string> args;
+    {
+        std::string slot;
+        for (std::size_t i = 0; i < positions.size(); ++i) {
+            if (i) slot += "*";
+            slot += escape_fanta(positions[i]);
+        }
+        args.push_back(slot);
+    }
+    return args;
+}
+
+SD SD::parse(const std::vector<std::string>& body) {
+    SD p;
+    std::size_t cursor = 0;
+    if (cursor < body.size() && !body[cursor].empty()) {
+        for (const auto& part : split_on(body[cursor], '*', static_cast<int>(body[cursor].size()) + 1)) p.positions.push_back(unescape_fanta(part));
+    }
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json SD::to_json_object() const {
+    nlohmann::ordered_json j;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : positions) a.push_back(v);
+        j["positions"] = a;
+    }
+    return j;
+}
+
+void SD::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("positions")) positions = j["positions"].get<std::vector<std::string>>();
 }
 
 std::vector<std::string> SETCASE::json_order() const {
@@ -2444,6 +2872,79 @@ void ST::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("reload")) reload = j["reload"].get<bool>();
 }
 
+std::vector<std::string> STLToClient::json_order() const {
+    return {"page", "settings"};
+}
+
+std::map<std::string, std::string> STLToClient::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> STLToClient::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(page));
+    for (const auto& v : settings) args.push_back(escape_fanta(v));
+    return args;
+}
+
+STLToClient STLToClient::parse(const std::vector<std::string>& body) {
+    STLToClient p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.page = unescape_fanta(body[cursor]);
+    cursor++;
+    for (std::size_t i = cursor; i < body.size(); ++i) p.settings.push_back(unescape_fanta(body[i]));
+    cursor = body.size();
+    return p;
+}
+
+nlohmann::ordered_json STLToClient::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["page"] = page;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : settings) a.push_back(v);
+        j["settings"] = a;
+    }
+    return j;
+}
+
+void STLToClient::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("page")) page = j["page"].get<std::string>();
+    if (j.contains("settings")) settings = j["settings"].get<std::vector<std::string>>();
+}
+
+std::vector<std::string> STLToServer::json_order() const {
+    return {"page"};
+}
+
+std::map<std::string, std::string> STLToServer::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> STLToServer::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(page));
+    return args;
+}
+
+STLToServer STLToServer::parse(const std::vector<std::string>& body) {
+    STLToServer p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.page = unescape_fanta(body[cursor]);
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json STLToServer::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["page"] = page;
+    return j;
+}
+
+void STLToServer::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("page")) page = j["page"].get<std::string>();
+}
+
 std::vector<std::string> TI::json_order() const {
     return {"timer_id", "command", "time"};
 }
@@ -2484,6 +2985,38 @@ void TI::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("timer_id")) timer_id = j["timer_id"].get<int>();
     if (j.contains("command")) command = timer_command_from_string(j["command"].get<std::string>());
     if (j.contains("time")) time = j["time"].get<int>();
+}
+
+std::vector<std::string> UM::json_order() const {
+    return {"char_id"};
+}
+
+std::map<std::string, std::string> UM::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> UM::args() const {
+    std::vector<std::string> args;
+    args.push_back(std::to_string(char_id));
+    return args;
+}
+
+UM UM::parse(const std::vector<std::string>& body) {
+    UM p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.char_id = parse_wire_int(body[cursor], "char_id");
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json UM::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["char_id"] = char_id;
+    return j;
+}
+
+void UM::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("char_id")) char_id = j["char_id"].get<int>();
 }
 
 std::vector<std::string> ZZToClient::json_order() const {
@@ -2580,6 +3113,33 @@ nlohmann::ordered_json askchaa::to_json_object() const {
 }
 
 void askchaa::from_json_object(const nlohmann::ordered_json& j) {
+}
+
+std::vector<std::string> checkconnection::json_order() const {
+    return {};
+}
+
+std::map<std::string, std::string> checkconnection::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> checkconnection::args() const {
+    std::vector<std::string> args;
+    return args;
+}
+
+checkconnection checkconnection::parse(const std::vector<std::string>& body) {
+    checkconnection p;
+    std::size_t cursor = 0;
+    return p;
+}
+
+nlohmann::ordered_json checkconnection::to_json_object() const {
+    nlohmann::ordered_json j;
+    return j;
+}
+
+void checkconnection::from_json_object(const nlohmann::ordered_json& j) {
 }
 
 std::vector<std::string> decryptor::json_order() const {

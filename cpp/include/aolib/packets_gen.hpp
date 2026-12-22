@@ -54,6 +54,22 @@ struct FMMusicListItem {
     static FMMusicListItem from_json_object(const nlohmann::ordered_json& j);
 };
 
+struct GPMembersItem {
+    int uid{0};
+    int char_id{0};
+    std::string name{};
+    std::string emote{};
+    std::string side{};
+    Offset offset{};
+    Flip flip{Flip::none};
+    int order{0};
+
+    std::string wire_fields() const;
+    static GPMembersItem parse_item(const std::string& s);
+    nlohmann::ordered_json to_json_object() const;
+    static GPMembersItem from_json_object(const nlohmann::ordered_json& j);
+};
+
 struct LEEvidenceItem {
     std::string name{};
     std::string description{};
@@ -83,6 +99,40 @@ struct SMMusicListItem {
     static SMMusicListItem parse_item(const std::string& s);
     nlohmann::ordered_json to_json_object() const;
     static SMMusicListItem from_json_object(const nlohmann::ordered_json& j);
+};
+
+struct APToClient : Outgoing {
+    int player_id{0};
+    std::string refusal{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "AP"; }
+    std::string schema_path() const override { return "/packets/schemas/APToClient.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static APToClient parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct APToServer : Outgoing {
+    nlohmann::json extras;
+
+    std::string header() const override { return "AP"; }
+    std::string schema_path() const override { return "/packets/schemas/APToServer.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static APToServer parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
 struct ARUP : Outgoing {
@@ -303,6 +353,58 @@ struct CI : Outgoing {
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
+struct CMD : Outgoing {
+    std::string name{};
+    std::string command{};
+    std::vector<std::string> arguments{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "CMD"; }
+    std::string schema_path() const override { return "/packets/schemas/CMD.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static CMD parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct CMLToClient : Outgoing {
+    std::vector<std::string> commands{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "CML"; }
+    std::string schema_path() const override { return "/packets/schemas/CMLToClient.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static CMLToClient parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct CMLToServer : Outgoing {
+    nlohmann::json extras;
+
+    std::string header() const override { return "CML"; }
+    std::string schema_path() const override { return "/packets/schemas/CMLToServer.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static CMLToServer parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
 struct CTToClient : Outgoing {
     std::string name{};
     std::string message{};
@@ -493,6 +595,23 @@ struct FM : Outgoing {
     std::map<std::string, std::string> json_consts() const override;
     std::vector<std::string> args() const override;
     static FM parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct GP : Outgoing {
+    std::string group_id{};
+    std::vector<GPMembersItem> members{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "GP"; }
+    std::string schema_path() const override { return "/packets/schemas/GP.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
     nlohmann::ordered_json to_json_object() const override;
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
@@ -716,6 +835,43 @@ struct MCToServer : Outgoing {
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
+struct MEXToClient : Outgoing {
+    std::string look{};
+    std::string text_effects{};
+    std::string partner_look{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "MEX"; }
+    std::string schema_path() const override { return "/packets/schemas/MEXToClient.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static MEXToClient parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct MEXToServer : Outgoing {
+    std::string look{};
+    std::string text_effects{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "MEX"; }
+    std::string schema_path() const override { return "/packets/schemas/MEXToServer.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static MEXToServer parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
 struct MSToClient : Outgoing {
     DeskModifier desk_modifier{DeskModifier::shown};
     std::string preanim{};
@@ -802,6 +958,23 @@ struct MSToServer : Outgoing {
     std::map<std::string, std::string> json_consts() const override;
     std::vector<std::string> args() const override;
     static MSToServer parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct MU : Outgoing {
+    int char_id{0};
+    nlohmann::json extras;
+
+    std::string header() const override { return "MU"; }
+    std::string schema_path() const override { return "/packets/schemas/MU.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static MU parse(const std::vector<std::string>& body);
     nlohmann::ordered_json to_json_object() const override;
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
@@ -964,6 +1137,22 @@ struct RMC : Outgoing {
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
+struct RP : Outgoing {
+    nlohmann::json extras;
+
+    std::string header() const override { return "RP"; }
+    std::string schema_path() const override { return "/packets/schemas/RP.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static RP parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
 struct RTToClient : Outgoing {
     RTAnimation animation{RTAnimation::witness_testimony};
     std::string name{};
@@ -1013,6 +1202,23 @@ struct SC : Outgoing {
     std::map<std::string, std::string> json_consts() const override;
     std::vector<std::string> args() const override;
     static SC parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct SD : Outgoing {
+    std::vector<std::string> positions{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "SD"; }
+    std::string schema_path() const override { return "/packets/schemas/SD.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static SD parse(const std::vector<std::string>& body);
     nlohmann::ordered_json to_json_object() const override;
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
@@ -1111,6 +1317,41 @@ struct ST : Outgoing {
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
+struct STLToClient : Outgoing {
+    std::string page{};
+    std::vector<std::string> settings{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "STL"; }
+    std::string schema_path() const override { return "/packets/schemas/STLToClient.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static STLToClient parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct STLToServer : Outgoing {
+    std::string page{};
+    nlohmann::json extras;
+
+    std::string header() const override { return "STL"; }
+    std::string schema_path() const override { return "/packets/schemas/STLToServer.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static STLToServer parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
 struct TI : Outgoing {
     int timer_id{0};
     TimerCommand command{TimerCommand::start};
@@ -1126,6 +1367,23 @@ struct TI : Outgoing {
     std::map<std::string, std::string> json_consts() const override;
     std::vector<std::string> args() const override;
     static TI parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct UM : Outgoing {
+    int char_id{0};
+    nlohmann::json extras;
+
+    std::string header() const override { return "UM"; }
+    std::string schema_path() const override { return "/packets/schemas/UM.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static UM parse(const std::vector<std::string>& body);
     nlohmann::ordered_json to_json_object() const override;
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
@@ -1177,6 +1435,22 @@ struct askchaa : Outgoing {
     std::map<std::string, std::string> json_consts() const override;
     std::vector<std::string> args() const override;
     static askchaa parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
+struct checkconnection : Outgoing {
+    nlohmann::json extras;
+
+    std::string header() const override { return "checkconnection"; }
+    std::string schema_path() const override { return "/packets/schemas/checkconnection.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static checkconnection parse(const std::vector<std::string>& body);
     nlohmann::ordered_json to_json_object() const override;
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };

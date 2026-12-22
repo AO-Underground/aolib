@@ -34,7 +34,8 @@ std::map<std::string, CustomPacket>& registry() {
 }
 
 bool is_spec_header(const std::string& h) {
-    return c2s_decoders.count(h) != 0 || s2c_decoders.count(h) != 0;
+    return c2s_decoders.count(h) != 0 || s2c_decoders.count(h) != 0 ||
+           c2s_json.count(h) != 0 || s2c_json.count(h) != 0;
 }
 
 std::string json_type(const nlohmann::ordered_json& s) {
@@ -106,6 +107,17 @@ std::string encode_token(const nlohmann::ordered_json& raw, const nlohmann::json
         }
         return out;
     }
+    if (t == "array") {
+        std::string sep = s.value("x-fanta-separator", "&");
+        std::string out;
+        bool first = true;
+        for (const auto& item : v) {
+            if (!first) out += sep;
+            first = false;
+            out += encode_token(s["items"], item, base);
+        }
+        return out;
+    }
     return v.dump();
 }
 
@@ -155,6 +167,15 @@ nlohmann::ordered_json decode_token(const nlohmann::ordered_json& raw, const std
         }
         return obj;
     }
+    if (t == "array") {
+        nlohmann::ordered_json arr = nlohmann::ordered_json::array();
+        if (tok.empty()) return arr;
+        std::string sep = s.value("x-fanta-separator", "&");
+        for (const auto& part : split_on(tok, sep[0], static_cast<int>(tok.size()) + 1)) {
+            arr.push_back(decode_token(s["items"], part, base));
+        }
+        return arr;
+    }
     return tok;
 }
 
@@ -168,7 +189,7 @@ std::vector<std::string> to_fanta_args(const nlohmann::ordered_json& schema, con
     for (auto& [k, sub] : schema["properties"].items()) {
         if (k == "$header") continue;
         if (sub.value("x-fanta-suffix-of", "") != "") continue;
-        if (json_type(sub) == "array") {
+        if (json_type(sub) == "array" && !sub.contains("x-fanta-separator")) {
             for (const auto& item : packet.value(k, nlohmann::json::array())) {
                 args.push_back(encode_token(sub["items"], item, base));
             }
@@ -186,7 +207,7 @@ nlohmann::ordered_json from_fanta_args(const nlohmann::ordered_json& schema, con
     for (auto& [k, sub] : schema["properties"].items()) {
         if (k == "$header") continue;
         if (sub.value("x-fanta-suffix-of", "") != "") continue;
-        if (json_type(sub) == "array") {
+        if (json_type(sub) == "array" && !sub.contains("x-fanta-separator")) {
             nlohmann::ordered_json arr = nlohmann::ordered_json::array();
             for (std::size_t i = cursor; i < args.size(); ++i) arr.push_back(decode_token(sub["items"], args[i], base));
             result[k] = arr;

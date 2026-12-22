@@ -79,11 +79,19 @@ aolib::ClientSession client(cfg);   // server-side code: Send* ships S2C, On* ha
 
 server.OnMS([](const aolib::MSToClient& m) { /* ... */ });
 client.SendMS(aolib::MSToClient{...});
+
+// Akashi several_players: split `@12#MC#...#%` into player 12 and the packet,
+// or put a mark in front of an encoded packet.
+aolib::MarkedFrame f = aolib::split_player_mark(frame);
+std::string marked = aolib::add_player_mark(12, fanta);
 ```
 
 Every packet struct default-constructs to its spec defaults (like the Go
 `New*` constructors): `aolib::MSToClient{}` pairs with character `-1`, reports
 `paired_order` 0, and so on.
+
+A packet with `x-json-only` (GP) has no FantaCode form: encoding it as FantaCode
+throws, and a FantaCode frame with its header decodes as an unknown header.
 
 ## Layout
 

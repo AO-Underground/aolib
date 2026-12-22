@@ -55,3 +55,29 @@ TEST_CASE("schema custom packet fills schema defaults on the JSON wire") {
     REQUIRE(sent.size() == 1);
     CHECK(sent[0] == "{\"$header\":\"CUSTOM_DEFAULTS\",\"authority\":1,\"link\":\"\"}");
 }
+
+TEST_CASE("schema custom packet packs an array with x-fanta-separator into one slot") {
+    aolib::PacketOptions opts;
+    opts.schema = nlohmann::ordered_json::parse(R"({
+        "type": "object",
+        "properties": {
+            "tags": {"type": "array", "items": {"type": "string"}, "x-fanta-separator": "*"},
+            "name": {"type": "string"}
+        },
+        "required": ["tags", "name"]
+    })");
+    aolib::register_packet("CUSTOM_LIST", opts);
+
+    nlohmann::json payload = {{"tags", {"a#1", "b"}}, {"name", "x"}};
+    std::string wire = aolib::encode_custom("CUSTOM_LIST", payload, aolib::WireMode::fanta);
+    CHECK(wire == "CUSTOM_LIST#a<num>1*b#x#%");
+
+    auto back = aolib::decode_custom("CUSTOM_LIST", wire);
+    REQUIRE(back.has_value());
+    CHECK((*back)["tags"] == payload["tags"]);
+    CHECK((*back)["name"] == "x");
+
+    auto empty = aolib::decode_custom("CUSTOM_LIST", "CUSTOM_LIST##x#%");
+    REQUIRE(empty.has_value());
+    CHECK((*empty)["tags"].empty());
+}

@@ -304,13 +304,15 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "ooc_name",
     "char_name",
     "showname",
-    "area_id"
+    "area_id",
+    "ipid"
   ],
   "x-wire-ints": [
     0,
     1,
     2,
-    3
+    3,
+    4
   ]
 }
 )AOLIB")},
@@ -460,6 +462,54 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "show the timer",
     "hide the timer"
   ]
+}
+)AOLIB")},
+        {"/packets/schemas/APToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/APToClient.schema.json",
+  "title": "AP",
+  "description": "Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "AP"
+    },
+    "player_id": {
+      "type": "number",
+      "description": "Number of the new player, or -1 when refused."
+    },
+    "refusal": {
+      "type": "string",
+      "description": "Why no player was added; empty when one was.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header",
+    "player_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/APToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/APToServer.schema.json",
+  "title": "AP",
+  "description": "Asks for one more player over this connection; akashi's `several_players` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "AP"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
 }
 )AOLIB")},
         {"/packets/schemas/ARUP.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
@@ -851,6 +901,89 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "client"
 }
 )AOLIB")},
+        {"/packets/schemas/CMD.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMD.schema.json",
+  "title": "CMD",
+  "description": "Runs a slash command without an OOC line around it; akashi's `command_packets` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CMD"
+    },
+    "name": {
+      "type": "string",
+      "description": "OOC name, as a CT would carry it."
+    },
+    "command": {
+      "type": "string",
+      "description": "Command name without its slash."
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The typed line after the command, split at every single space with empty parts kept, so the server can put it together again."
+    }
+  },
+  "required": [
+    "$header",
+    "name",
+    "command",
+    "arguments"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
+        {"/packets/schemas/CMLToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMLToClient.schema.json",
+  "title": "CML",
+  "description": "The commands the player may use; sent again whenever they change.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CML"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One command per entry, each a JSON object as text: `name`, `aliases`, `description`, `forms` and its arguments."
+    }
+  },
+  "required": [
+    "$header",
+    "commands"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/CMLToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMLToServer.schema.json",
+  "title": "CML",
+  "description": "Asks for the commands the player may use, now and whenever they change; akashi's `command_packets` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CML"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
         {"/packets/schemas/CTToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/CTToClient.schema.json",
@@ -1213,6 +1346,85 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   ],
   "additionalProperties": false,
   "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/GP.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/GP.schema.json",
+  "title": "GP",
+  "description": "The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "GP"
+    },
+    "group_id": {
+      "type": "string",
+      "description": "Identifies the group."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One member, front first; the speaker is one of them.",
+        "properties": {
+          "uid": {
+            "type": "number",
+            "description": "Player ID of the member."
+          },
+          "char_id": {
+            "type": "number",
+            "description": "Character the member plays."
+          },
+          "name": {
+            "type": "string",
+            "description": "Character folder name."
+          },
+          "emote": {
+            "type": "string",
+            "description": "Emote the member shows."
+          },
+          "side": {
+            "type": "string",
+            "description": "Position the member stands at."
+          },
+          "offset": {
+            "$ref": "../../types/Offset.schema.json",
+            "description": "Sprite offset in percent of the viewport."
+          },
+          "flip": {
+            "$ref": "../../types/Flip.schema.json",
+            "description": "Mirror the member's sprite."
+          },
+          "order": {
+            "type": "number",
+            "description": "Z-order within the group; lower is further front."
+          }
+        },
+        "required": [
+          "uid",
+          "char_id",
+          "name",
+          "emote",
+          "side",
+          "offset",
+          "flip",
+          "order"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Members of the group, front first."
+    }
+  },
+  "required": [
+    "$header",
+    "group_id",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client",
+  "x-json-only": true
 }
 )AOLIB")},
         {"/packets/schemas/HI.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
@@ -1613,6 +1825,69 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "server"
 }
 )AOLIB")},
+        {"/packets/schemas/MEXToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToClient.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options of the speaker, as in MEX to the server.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects of the message, as in MEX to the server.",
+      "default": ""
+    },
+    "partner_look": {
+      "type": "string",
+      "description": "Sprite look options of the pair partner.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/MEXToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToServer.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options, `;`-separated, e.g. `tint=ff8800;opacity=80`; only clients read them.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects, `<start>.<length>.<effect>` entries `;`-separated; only clients read them.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
         {"/packets/schemas/MSToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/MSToClient.schema.json",
@@ -1960,6 +2235,30 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "server"
 }
 )AOLIB")},
+        {"/packets/schemas/MU.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MU.schema.json",
+  "title": "MU",
+  "description": "Mutes a character: the client may not send IC messages while it plays it.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MU"
+    },
+    "char_id": {
+      "type": "number",
+      "description": "Character to mute, or -1 for every character."
+    }
+  },
+  "required": [
+    "$header",
+    "char_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
         {"/packets/schemas/PE.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/PE.schema.json",
@@ -2078,7 +2377,7 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     },
     "data": {
       "type": "string",
-      "description": "New value; a decimal area index for `area_id`."
+      "description": "New value; a decimal area index for `area_id`. An `ipid` goes only to moderators, and an empty one never clears a known IPID."
     }
   },
   "required": [
@@ -2206,6 +2505,25 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   ],
   "additionalProperties": false,
   "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/RP.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/RP.schema.json",
+  "title": "RP",
+  "description": "Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "RP"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
 }
 )AOLIB")},
         {"/packets/schemas/RTToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
@@ -2364,6 +2682,34 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "required": [
     "$header",
     "char_data"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/SD.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/SD.schema.json",
+  "title": "SD",
+  "description": "Sets the positions the client offers in its position list.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "SD"
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Position names, e.g. `def`, `pro`, `wit`.",
+      "x-fanta-separator": "*"
+    }
+  },
+  "required": [
+    "$header",
+    "positions"
   ],
   "additionalProperties": false,
   "x-receiver": "client"
@@ -2549,6 +2895,62 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "client"
 }
 )AOLIB")},
+        {"/packets/schemas/STLToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToClient.schema.json",
+  "title": "STL",
+  "description": "The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page these settings belong to; empty for the list of pages."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One setting, or one page when `page` is empty, per entry, each a JSON object as text."
+    }
+  },
+  "required": [
+    "$header",
+    "page",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/STLToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToServer.schema.json",
+  "title": "STL",
+  "description": "Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page to send, e.g. `area`, `server` or `plugin/<id>`; empty asks for the list of pages.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
         {"/packets/schemas/TI.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/TI.schema.json",
@@ -2578,6 +2980,30 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "$header",
     "timer_id",
     "command"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/UM.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/UM.schema.json",
+  "title": "UM",
+  "description": "Lifts a mute that MU set.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "UM"
+    },
+    "char_id": {
+      "type": "number",
+      "description": "Character to unmute, or -1 for every character."
+    }
+  },
+  "required": [
+    "$header",
+    "char_id"
   ],
   "additionalProperties": false,
   "x-receiver": "client"
@@ -2654,6 +3080,25 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   ],
   "additionalProperties": false,
   "x-receiver": "server"
+}
+)AOLIB")},
+        {"/packets/schemas/checkconnection.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/checkconnection.schema.json",
+  "title": "checkconnection",
+  "description": "Keepalive some servers send; it needs no reply, and AO2-Client only leaves it out of its debug log.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "checkconnection"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
 }
 )AOLIB")},
         {"/packets/schemas/decryptor.schema.json", nlohmann::ordered_json::parse(R"AOLIB({

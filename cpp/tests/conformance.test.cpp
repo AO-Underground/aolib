@@ -35,13 +35,21 @@ TEST_CASE("conformance vectors decode and re-encode byte-identically") {
     for (const auto& v : vectors) {
         std::string header = v["header"].get<std::string>();
         std::string receiver = v["receiver"].get<std::string>();
-        std::string fanta = v["fanta"].get<std::string>();
         std::string json = v["json"].dump();  // ordered_json preserves the spec's key order
         CAPTURE(header);
 
         auto decode = [&](const std::string& raw, aolib::WireMode m) {
             return receiver == "server" ? aolib::decode_to_server(raw, m) : aolib::decode_to_client(raw, m);
         };
+
+        // A JSON-only packet has "fanta": null; it must not encode as FantaCode.
+        if (v["fanta"].is_null()) {
+            std::any from_json = decode(json, aolib::WireMode::json);
+            CHECK(aolib::encode_decoded(from_json, aolib::WireMode::json) == json);
+            CHECK_THROWS_AS(aolib::encode_decoded(from_json, aolib::WireMode::fanta), aolib::Error);
+            continue;
+        }
+        std::string fanta = v["fanta"].get<std::string>();
 
         std::any from_fanta = decode(fanta, aolib::WireMode::fanta);
         std::any from_json = decode(json, aolib::WireMode::json);
