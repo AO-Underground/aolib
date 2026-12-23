@@ -106,6 +106,10 @@ registries (`registry_gen.go`) are regenerated from the `spec` schemas by
 go run ./cmd/aolib-gen -meta ../spec -out .
 ```
 
+A position (`Side`) is any string; `SideDef` and the others are the known
+ones. A property that is neither required nor defaulted (`BN.Position`) is a
+pointer, nil when the packet leaves it out.
+
 ## Extending
 
 Extra fields on spec packets (`Extras`) and custom packets (`RegisterPacket`):

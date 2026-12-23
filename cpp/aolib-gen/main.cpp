@@ -126,6 +126,7 @@ struct EnumInfo {
     std::vector<std::string> values;
     std::vector<int> wire_ints;
     std::string description;
+    bool open = false;  // x-known-values: any text is valid, the values are only the known ones
 };
 
 struct TypeInfo {
@@ -138,6 +139,7 @@ struct TypeInfo {
 struct PropInfo {
     std::string key;
     ordered_json schema;
+    bool optional = false;  // neither required nor defaulted: absent stays absent
 };
 
 struct PacketInfo {
@@ -182,10 +184,12 @@ Model load_model(const fs::path& meta) {
     for (const auto& name : list_schema_files(types_dir)) {
         ordered_json s = ordered_json::parse(read_file(types_dir / (name + ".schema.json")));
         std::string desc = s.value("description", "");
-        if (s.contains("enum") && s["enum"].is_array()) {
+        const char* values_key = s.contains("x-known-values") ? "x-known-values" : "enum";
+        if (s.contains(values_key) && s[values_key].is_array()) {
             EnumInfo e;
             e.name = name;
-            for (const auto& v : s["enum"]) e.values.push_back(v.get<std::string>());
+            e.open = values_key == std::string("x-known-values");
+            for (const auto& v : s[values_key]) e.values.push_back(v.get<std::string>());
             if (s.contains("x-wire-ints") && s["x-wire-ints"].is_array()) {
                 for (const auto& v : s["x-wire-ints"]) e.wire_ints.push_back(v.get<int>());
             }
@@ -212,13 +216,16 @@ Model load_model(const fs::path& meta) {
         p.x_fanta_codec = s.value("x-fanta-codec", "");
         p.x_json_only = s.value("x-json-only", false);
         p.description = s.value("description", "");
+        std::set<std::string> required;
+        if (s.contains("required")) required = s["required"].get<std::set<std::string>>();
         if (s.contains("properties") && s["properties"].is_object()) {
             for (auto it = s["properties"].begin(); it != s["properties"].end(); ++it) {
                 if (it.key() == "$header") {
                     if (it.value().contains("const")) p.header = it.value()["const"].get<std::string>();
                     continue;
                 }
-                p.props.push_back(PropInfo{it.key(), it.value()});
+                bool optional = !required.count(it.key()) && !has_default(it.value()) && !has_const(it.value());
+                p.props.push_back(PropInfo{it.key(), it.value(), optional});
             }
         }
         m.packets.push_back(p);
@@ -332,6 +339,7 @@ std::string member_init(const ordered_json& s, const Model& m) {
         if (const EnumInfo* e = enum_for(s, m)) {
             std::string dv = e->values.empty() ? "" : e->values[0];
             if (s.contains("default") && s["default"].is_string()) dv = s["default"].get<std::string>();
+            if (e->open) return "{" + cpp_string_literal(dv) + "}";
             return "{" + e->name + "::" + dv + "}";
         }
         return "{}";
@@ -345,6 +353,7 @@ std::string default_expr(const ordered_json& s, const Model& m) {
         if (const EnumInfo* e = enum_for(s, m)) {
             std::string dv = e->values.empty() ? "" : e->values[0];
             if (s.contains("default") && s["default"].is_string()) dv = s["default"].get<std::string>();
+            if (e->open) return e->name + "{" + cpp_string_literal(dv) + "}";
             return e->name + "::" + dv;
         }
         return "{}";
@@ -379,6 +388,7 @@ std::string wenc(const std::string& expr, const ordered_json& s, const Model& m)
         if (const EnumInfo* e = enum_for(s, m)) {
             std::string sn = snake_case(e->name);
             if (!e->wire_ints.empty()) return "std::to_string(" + sn + "_to_wire(" + expr + "))";
+            if (e->open) return "escape_fanta(" + sn + "_to_string(" + expr + "))";
             return sn + "_to_string(" + expr + ")";
         }
         if (const TypeInfo* t = type_for(s, m)) return snake_case(t->name) + "_to_wire(" + expr + ")";
@@ -392,6 +402,7 @@ std::string wdec(const std::string& expr, const std::string& name, const ordered
         if (const EnumInfo* e = enum_for(s, m)) {
             std::string sn = snake_case(e->name);
             if (!e->wire_ints.empty()) return sn + "_from_wire(parse_wire_int(" + expr + ", " + cpp_string_literal(name) + "))";
+            if (e->open) return sn + "_from_string(unescape_fanta(" + expr + "))";
             return sn + "_from_string(" + expr + ")";
         }
         if (const TypeInfo* t = type_for(s, m)) return snake_case(t->name) + "_from_wire(" + expr + ")";
@@ -423,6 +434,19 @@ std::string jdec(const std::string& expr, const ordered_json& s, const Model& m)
 // enums_gen.hpp
 // ---------------------------------------------------------------------------
 
+std::string emit_open_enum(const EnumInfo& e) {
+    std::string sn = snake_case(e.name);
+    std::string out = "struct " + e.name + " {\n    std::string value;\n\n";
+    for (const auto& v : e.values) out += "    static const " + e.name + " " + v + ";\n";
+    out += "};\n\n";
+    for (const auto& v : e.values) out += "inline const " + e.name + " " + e.name + "::" + v + "{" + cpp_string_literal(v) + "};\n";
+    out += "\ninline bool operator==(const " + e.name + "& a, const " + e.name + "& b) { return a.value == b.value; }\n";
+    out += "inline bool operator!=(const " + e.name + "& a, const " + e.name + "& b) { return !(a == b); }\n\n";
+    out += "inline const std::string& " + sn + "_to_string(const " + e.name + "& v) { return v.value; }\n\n";
+    out += "inline " + e.name + " " + sn + "_from_string(const std::string& s) { return " + e.name + "{s}; }\n\n";
+    return out;
+}
+
 std::string emit_enums(const Model& m) {
     std::string out;
     out += "// AUTO-GENERATED from spec/types/* (enums). Do not edit; run aolib-gen.\n";
@@ -434,6 +458,10 @@ std::string emit_enums(const Model& m) {
 
     for (const EnumInfo* e : enums) {
         std::string sn = snake_case(e->name);
+        if (e->open) {
+            out += emit_open_enum(*e);
+            continue;
+        }
         out += "enum class " + e->name + " {\n";
         for (const auto& v : e->values) out += "    " + v + ",\n";
         out += "};\n\n";
@@ -543,6 +571,7 @@ void emit_args_field(std::string& out, const PacketInfo& p, const PropInfo& prop
     const std::string& key = prop.key;
     const ordered_json& s = prop.schema;
     if (has_const(s)) { out += "    args.push_back(" + cpp_string_literal(s["const"].get<std::string>()) + ");\n"; return; }
+    if (prop.optional) { out += "    if (" + key + ") args.push_back(" + wenc("*" + key, s, m) + ");\n"; return; }
     if (s.value("x-fanta-suffix-of", "") != "") return;
     if (json_type(s) == "array" && s.contains("x-fanta-separator")) {
         std::string sep = s["x-fanta-separator"].get<std::string>();
@@ -612,6 +641,7 @@ void emit_tojson_field(std::string& out, const PropInfo& prop, const Model& m) {
     const std::string& key = prop.key;
     const ordered_json& s = prop.schema;
     if (has_const(s)) return;
+    if (prop.optional) { out += "    if (" + key + ") j[" + cpp_string_literal(key) + "] = " + jenc("*" + key, s, m) + ";\n"; return; }
     if (json_type(s) == "array") {
         const ordered_json& it = s["items"];
         out += "    {\n        nlohmann::ordered_json a = nlohmann::ordered_json::array();\n";
@@ -651,7 +681,7 @@ void emit_fromjson_field(std::string& out, const PacketInfo& p, const PropInfo& 
 std::string emit_packets_header(const Model& m) {
     std::string out;
     out += "// AUTO-GENERATED from spec/packets/schemas. Do not edit; run aolib-gen.\n";
-    out += "#pragma once\n\n#include <map>\n#include <string>\n#include <vector>\n\n#include <nlohmann/json.hpp>\n\n#include \"aolib/outgoing.hpp\"\n#include \"aolib/enums_gen.hpp\"\n#include \"aolib/types_gen.hpp\"\n\nnamespace aolib {\n\n";
+    out += "#pragma once\n\n#include <map>\n#include <optional>\n#include <string>\n#include <vector>\n\n#include <nlohmann/json.hpp>\n\n#include \"aolib/outgoing.hpp\"\n#include \"aolib/enums_gen.hpp\"\n#include \"aolib/types_gen.hpp\"\n\nnamespace aolib {\n\n";
 
     for (const auto& p : m.packets) {
         for (const auto& prop : p.props) {
@@ -678,7 +708,8 @@ std::string emit_packets_header(const Model& m) {
         out += "struct " + p.name + " : Outgoing {\n";
         for (const auto& prop : p.props) {
             if (has_const(prop.schema)) continue;
-            out += "    " + field_cpp_type(prop.schema, m, p.name, prop.key) + " " + prop.key + member_init(prop.schema, m) + ";\n";
+            if (prop.optional) out += "    std::optional<" + field_cpp_type(prop.schema, m, p.name, prop.key) + "> " + prop.key + ";\n";
+            else out += "    " + field_cpp_type(prop.schema, m, p.name, prop.key) + " " + prop.key + member_init(prop.schema, m) + ";\n";
         }
         out += "    nlohmann::json extras;\n\n";
         out += "    std::string header() const override { return " + cpp_string_literal(p.header) + "; }\n";

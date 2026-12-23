@@ -293,7 +293,7 @@ var shoutModifierFromWire = map[int]ShoutModifier{
 	4: ShoutModifierCustom,
 }
 
-// Side: Character position. Wire values are the lowercase 3-letter codes.
+// Side: Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes.
 type Side string
 
 const (

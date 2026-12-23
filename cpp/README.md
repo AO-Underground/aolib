@@ -90,6 +90,11 @@ Every packet struct default-constructs to its spec defaults (like the Go
 `New*` constructors): `aolib::MSToClient{}` pairs with character `-1`, reports
 `paired_order` 0, and so on.
 
+A position (`Side`) is free text: a struct holding `value`, with the known
+positions as constants (`Side::def`) that compare equal to the same text. A
+property that is neither required nor defaulted (`BN` `position`) is a
+`std::optional`, empty when the packet leaves it out.
+
 A packet with `x-json-only` (GP) has no FantaCode form: encoding it as FantaCode
 throws, and a FantaCode frame with its header decodes as an unknown header.
 

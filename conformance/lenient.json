@@ -40,5 +40,20 @@
     "receiver": "client",
     "fanta": "SD##%",
     "json": { "$header": "SD", "positions": [] }
+  },
+  {
+    "id": "MCToClient-short",
+    "header": "MC",
+    "receiver": "client",
+    "fanta": "MC#track.mp3#3#%",
+    "json": {
+      "$header": "MC",
+      "name": "track.mp3",
+      "char_id": 3,
+      "showname": "",
+      "looping": false,
+      "channel": "music",
+      "effects": { "fade_in": false, "fade_out": false, "sync_position": false }
+    }
   }
 ]

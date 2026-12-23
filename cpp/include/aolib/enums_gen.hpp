@@ -563,42 +563,34 @@ inline ShoutModifier shout_modifier_from_wire(int n) {
     throw Error("aolib: unknown ShoutModifier wire value " + std::to_string(n));
 }
 
-enum class Side {
-    def,
-    pro,
-    hld,
-    hlp,
-    wit,
-    jud,
-    jur,
-    sea,
+struct Side {
+    std::string value;
+
+    static const Side def;
+    static const Side pro;
+    static const Side hld;
+    static const Side hlp;
+    static const Side wit;
+    static const Side jud;
+    static const Side jur;
+    static const Side sea;
 };
 
-inline const char* side_to_string(Side v) {
-    switch (v) {
-        case Side::def: return "def";
-        case Side::pro: return "pro";
-        case Side::hld: return "hld";
-        case Side::hlp: return "hlp";
-        case Side::wit: return "wit";
-        case Side::jud: return "jud";
-        case Side::jur: return "jur";
-        case Side::sea: return "sea";
-    }
-    return "";
-}
+inline const Side Side::def{"def"};
+inline const Side Side::pro{"pro"};
+inline const Side Side::hld{"hld"};
+inline const Side Side::hlp{"hlp"};
+inline const Side Side::wit{"wit"};
+inline const Side Side::jud{"jud"};
+inline const Side Side::jur{"jur"};
+inline const Side Side::sea{"sea"};
 
-inline Side side_from_string(const std::string& s) {
-    if (s == "def") return Side::def;
-    if (s == "pro") return Side::pro;
-    if (s == "hld") return Side::hld;
-    if (s == "hlp") return Side::hlp;
-    if (s == "wit") return Side::wit;
-    if (s == "jud") return Side::jud;
-    if (s == "jur") return Side::jur;
-    if (s == "sea") return Side::sea;
-    throw Error("aolib: unknown Side value '" + s + "'");
-}
+inline bool operator==(const Side& a, const Side& b) { return a.value == b.value; }
+inline bool operator!=(const Side& a, const Side& b) { return !(a == b); }
+
+inline const std::string& side_to_string(const Side& v) { return v.value; }
+
+inline Side side_from_string(const std::string& s) { return Side{s}; }
 
 enum class TextColor {
     white,

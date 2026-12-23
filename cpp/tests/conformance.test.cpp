@@ -26,10 +26,7 @@ nlohmann::ordered_json load_vectors(const std::string& file = "vectors.json") {
     return nlohmann::ordered_json::array();
 }
 
-}  // namespace
-
-TEST_CASE("conformance vectors decode and re-encode byte-identically") {
-    nlohmann::ordered_json vectors = load_vectors();
+void check_round_trips(const nlohmann::ordered_json& vectors) {
     REQUIRE(!vectors.empty());
 
     for (const auto& v : vectors) {
@@ -60,6 +57,17 @@ TEST_CASE("conformance vectors decode and re-encode byte-identically") {
         CHECK(aolib::encode_decoded(from_fanta, aolib::WireMode::json) == json);
         CHECK(aolib::encode_decoded(from_json, aolib::WireMode::fanta) == fanta);
     }
+}
+
+}  // namespace
+
+TEST_CASE("conformance vectors decode and re-encode byte-identically") {
+    check_round_trips(load_vectors());
+}
+
+// Spec rules only the Go and C++ bindings implement so far.
+TEST_CASE("extended conformance vectors decode and re-encode byte-identically") {
+    check_round_trips(load_vectors("extended.json"));
 }
 
 // Malformed packets real servers send: the fanta form must decode like the JSON form.

@@ -141,6 +141,8 @@ type Schema struct {
 	TypeStr           string
 	Const             string
 	Default           any
+	HasDefault        bool
+	OpenEnum          bool // x-known-values: any text is valid, Enum lists the known ones
 }
 
 type Prop struct {
@@ -159,6 +161,11 @@ func schemaFromJSON(name string, o *ojson) *Schema {
 		s.Default = d.scalar
 	}
 	s.Enum = o.strSlice("enum")
+	if known := o.strSlice("x-known-values"); len(known) > 0 {
+		s.Enum = known
+		s.OpenEnum = true
+	}
+	s.HasDefault = o.has("default")
 	s.XWireInts = o.intSlice("x-wire-ints")
 	s.XWireBits = o.intSlice("x-wire-bits")
 	s.XFantaUnescapeAmp = o.has("x-fanta-unescape-amp")
@@ -461,10 +468,17 @@ func typeFor(p *Prop, typeNames map[string]*Schema) (*Schema, bool) {
 // encodeExpr returns the Go expression that encodes a property to one wire
 // token. Arrays and const slots are handled by the caller, not here.
 func encodeExpr(p *Prop, enumNames, typeNames map[string]*Schema) string {
-	f := "p." + pascalCase(p.Name)
+	return encodeValue("p."+pascalCase(p.Name), p, enumNames, typeNames)
+}
+
+// encodeValue is encodeExpr for the Go expression f holding the property's value.
+func encodeValue(f string, p *Prop, enumNames, typeNames map[string]*Schema) string {
 	if e, ok := enumFor(p, enumNames); ok {
 		if len(e.XWireInts) > 0 {
 			return fmt.Sprintf("itoa(%sToWire[%s])", lowerFirst(e.Name), f)
+		}
+		if e.OpenEnum {
+			return "escapeFanta(string(" + f + "))"
 		}
 		return "string(" + f + ")"
 	}
@@ -490,24 +504,37 @@ func decodeStmt(p *Prop, enumNames, typeNames map[string]*Schema) string {
 // decodeStmtTok is decodeStmt with an explicit token expression, so suffix
 // packing can decode a sub-token instead of the whole slot.
 func decodeStmtTok(p *Prop, tok string, enumNames, typeNames map[string]*Schema) string {
-	f := "p." + pascalCase(p.Name)
+	return "p." + pascalCase(p.Name) + " = " + decodeValue(p, tok, enumNames, typeNames)
+}
+
+// decodeValue is the Go expression for a property decoded from the wire token tok.
+func decodeValue(p *Prop, tok string, enumNames, typeNames map[string]*Schema) string {
 	if e, ok := enumFor(p, enumNames); ok {
 		if len(e.XWireInts) > 0 {
-			return fmt.Sprintf("%s = %sFromWire[atoiOrZero(%s)]", f, lowerFirst(e.Name), tok)
+			return fmt.Sprintf("%sFromWire[atoiOrZero(%s)]", lowerFirst(e.Name), tok)
 		}
-		return fmt.Sprintf("%s = %s(%s)", f, e.Name, tok)
+		if e.OpenEnum {
+			return fmt.Sprintf("%s(unescapeFanta(%s))", e.Name, tok)
+		}
+		return fmt.Sprintf("%s(%s)", e.Name, tok)
 	}
 	if t, ok := typeFor(p, typeNames); ok {
-		return fmt.Sprintf("%s = %sFromWire(%s)", f, lowerFirst(t.Name), tok)
+		return fmt.Sprintf("%sFromWire(%s)", lowerFirst(t.Name), tok)
 	}
 	switch p.Schema.TypeStr {
 	case "number", "integer":
-		return fmt.Sprintf("%s = atoiOrZero(%s)", f, tok)
+		return fmt.Sprintf("atoiOrZero(%s)", tok)
 	case "boolean":
-		return fmt.Sprintf("%s = wireToBool(%s)", f, tok)
+		return fmt.Sprintf("wireToBool(%s)", tok)
 	default:
-		return fmt.Sprintf("%s = unescapeFanta(%s)", f, tok)
+		return fmt.Sprintf("unescapeFanta(%s)", tok)
 	}
+}
+
+// isOptional reports whether a property is neither required nor defaulted, so
+// the packet can leave it absent; it is a pointer in Go.
+func isOptional(s *Schema, p *Prop) bool {
+	return !s.Required[p.Name] && !p.Schema.HasDefault && p.Schema.Const == ""
 }
 
 // suffixFor returns the property whose `x-fanta-suffix-of` names `base`, if any.
@@ -694,7 +721,12 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 			if isInlineObject(p.Schema) {
 				ft = s.Name + pascalCase(p.Name)
 			}
-			fmt.Fprintf(&b, "\t%s %s `json:%q`\n", pascalCase(p.Name), ft, p.Name)
+			tag := p.Name
+			if isOptional(s, &p) {
+				ft = "*" + ft
+				tag += ",omitempty"
+			}
+			fmt.Fprintf(&b, "\t%s %s `json:%q`\n", pascalCase(p.Name), ft, tag)
 		}
 		b.WriteString("\tExtras map[string]any `json:\"-\"`\n")
 		b.WriteString("}\n\n")
@@ -807,6 +839,10 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 				continue
 			}
 
+			if isOptional(s, &p) {
+				fmt.Fprintf(&b, "\tif p.%s != nil {\n\t\targs = append(args, %s)\n\t}\n", pascalCase(p.Name), encodeValue("*p."+pascalCase(p.Name), &p, enumNames, typeNames))
+				continue
+			}
 			fmt.Fprintf(&b, "\targs = append(args, %s)\n", encodeExpr(&p, enumNames, typeNames))
 		}
 		b.WriteString("\treturn args\n}\n\n")
@@ -879,6 +915,10 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 				continue
 			}
 
+			if isOptional(s, &p) {
+				fmt.Fprintf(&b, "\tif cursor < len(body) {\n\t\tv := %s\n\t\tp.%s = &v\n\t}\n\tcursor++\n", decodeValue(&p, "get(cursor)", enumNames, typeNames), pascalCase(p.Name))
+				continue
+			}
 			if lit := defaultLiteral(&p, enumNames); lit != "" {
 				present := "cursor < len(body)"
 				// A blank number takes the default too (spec/README.md, lenient decoding).

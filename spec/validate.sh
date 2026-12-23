@@ -39,7 +39,7 @@ for f in packets/schemas/*.schema.json; do
 done
 
 for f in types/*.schema.json; do
-    en=$(jq '(.enum // []) | length' "$f")
+    en=$(jq '(.enum // .["x-known-values"] // []) | length' "$f")
     if [ "$en" -gt 0 ]; then
         if [ "$(jq 'has("x-enum-description")' "$f")" = "true" ]; then
             nm=$(jq '(.["x-enum-description"]) | length' "$f")

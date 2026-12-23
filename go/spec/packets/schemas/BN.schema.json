@@ -15,8 +15,7 @@
     },
     "position": {
       "type": "string",
-      "default": "",
-      "description": "Position to move the client to; empty leaves it unchanged."
+      "description": "Position to move the client to. Absent: only the background changes. Present, even empty: the scene is redrawn too; an empty position leaves the client where it is."
     }
   },
   "required": [

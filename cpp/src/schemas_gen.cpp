@@ -382,9 +382,9 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/types/Side.schema.json",
   "title": "Side",
-  "description": "Character position. Wire values are the lowercase 3-letter codes.",
+  "description": "Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes.",
   "type": "string",
-  "enum": [
+  "x-known-values": [
     "def",
     "pro",
     "hld",
@@ -661,8 +661,7 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     },
     "position": {
       "type": "string",
-      "default": "",
-      "description": "Position to move the client to; empty leaves it unchanged."
+      "description": "Position to move the client to. Absent: only the background changes. Present, even empty: the scene is redrawn too; an empty position leaves the client where it is."
     }
   },
   "required": [

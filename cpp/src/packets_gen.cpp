@@ -448,7 +448,7 @@ std::map<std::string, std::string> BN::json_consts() const {
 std::vector<std::string> BN::args() const {
     std::vector<std::string> args;
     args.push_back(escape_fanta(background));
-    args.push_back(escape_fanta(position));
+    if (position) args.push_back(escape_fanta(*position));
     return args;
 }
 
@@ -465,7 +465,7 @@ BN BN::parse(const std::vector<std::string>& body) {
 nlohmann::ordered_json BN::to_json_object() const {
     nlohmann::ordered_json j;
     j["background"] = background;
-    j["position"] = position;
+    if (position) j["position"] = *position;
     return j;
 }
 
@@ -1833,7 +1833,7 @@ std::vector<std::string> MSToClient::args() const {
     args.push_back(escape_fanta(character));
     args.push_back(escape_fanta(emote));
     args.push_back(escape_fanta(message));
-    args.push_back(side_to_string(side));
+    args.push_back(escape_fanta(side_to_string(side)));
     args.push_back(escape_fanta(sfx_name));
     args.push_back(std::to_string(emote_modifier_to_wire(emote_modifier)));
     args.push_back(std::to_string(char_id));
@@ -1876,7 +1876,7 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) p.message = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.side = side_from_string(body[cursor]);
+    if (cursor < body.size()) p.side = side_from_string(unescape_fanta(body[cursor]));
     cursor++;
     if (cursor < body.size()) p.sfx_name = unescape_fanta(body[cursor]);
     cursor++;
@@ -2018,7 +2018,7 @@ std::vector<std::string> MSToServer::args() const {
     args.push_back(escape_fanta(character));
     args.push_back(escape_fanta(emote));
     args.push_back(escape_fanta(message));
-    args.push_back(side_to_string(side));
+    args.push_back(escape_fanta(side_to_string(side)));
     args.push_back(escape_fanta(sfx_name));
     args.push_back(std::to_string(emote_modifier_to_wire(emote_modifier)));
     args.push_back(std::to_string(char_id));
@@ -2057,7 +2057,7 @@ MSToServer MSToServer::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) p.message = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.side = side_from_string(body[cursor]);
+    if (cursor < body.size()) p.side = side_from_string(unescape_fanta(body[cursor]));
     cursor++;
     if (cursor < body.size()) p.sfx_name = unescape_fanta(body[cursor]);
     cursor++;
@@ -2813,14 +2813,14 @@ std::map<std::string, std::string> SP::json_consts() const {
 
 std::vector<std::string> SP::args() const {
     std::vector<std::string> args;
-    args.push_back(side_to_string(side));
+    args.push_back(escape_fanta(side_to_string(side)));
     return args;
 }
 
 SP SP::parse(const std::vector<std::string>& body) {
     SP p;
     std::size_t cursor = 0;
-    if (cursor < body.size()) p.side = side_from_string(body[cursor]);
+    if (cursor < body.size()) p.side = side_from_string(unescape_fanta(body[cursor]));
     cursor++;
     return p;
 }

@@ -22,8 +22,15 @@ type conformanceVector struct {
 // produce the same packet, then re-encode to each form and assert it matches
 // the pinned bytes exactly. Every binding runs the same vectors, so passing
 // means the bindings emit and accept identical wire data (they interoperate).
-func TestConformanceVectors(t *testing.T) {
-	path := filepath.Join("..", "conformance", "vectors.json")
+func TestConformanceVectors(t *testing.T) { checkConformanceFile(t, "vectors.json") }
+
+// TestConformanceExtended runs conformance/extended.json: the cases for spec
+// rules only the Go and C++ bindings implement so far.
+func TestConformanceExtended(t *testing.T) { checkConformanceFile(t, "extended.json") }
+
+func checkConformanceFile(t *testing.T, file string) {
+	t.Helper()
+	path := filepath.Join("..", "conformance", file)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Skipf("conformance vectors unavailable at %s (standalone checkout): %v", path, err)

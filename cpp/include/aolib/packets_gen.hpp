@@ -2,6 +2,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -223,7 +224,7 @@ struct BD : Outgoing {
 
 struct BN : Outgoing {
     std::string background{};
-    std::string position{};
+    std::optional<std::string> position;
     nlohmann::json extras;
 
     std::string header() const override { return "BN"; }
@@ -878,7 +879,7 @@ struct MSToClient : Outgoing {
     std::string character{};
     std::string emote{};
     std::string message{};
-    Side side{Side::def};
+    Side side{"def"};
     std::string sfx_name{};
     EmoteModifier emote_modifier{EmoteModifier::no_preanim};
     int char_id{0};
@@ -925,7 +926,7 @@ struct MSToServer : Outgoing {
     std::string character{};
     std::string emote{};
     std::string message{};
-    Side side{Side::def};
+    Side side{"def"};
     std::string sfx_name{};
     EmoteModifier emote_modifier{EmoteModifier::no_preanim};
     int char_id{0};
@@ -1283,7 +1284,7 @@ struct SM : Outgoing {
 };
 
 struct SP : Outgoing {
-    Side side{Side::def};
+    Side side{"def"};
     nlohmann::json extras;
 
     std::string header() const override { return "SP"; }

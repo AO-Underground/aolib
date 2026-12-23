@@ -124,6 +124,16 @@ when the `enum` values are opaque codes worth labelling, e.g. `Side`:
 }
 ```
 
+### `x-known-values: string[]`
+
+On a string type schema. The value is free text: any string is valid and
+keeps its exact text through both wire forms. The listed values are only the
+ones the protocol knows, so bindings give them names (`Side`'s `def`, `pro`,
+...) and compare against them. Use it instead of `enum` where servers and
+custom assets invent values; `x-enum-description` may label the known values
+too. Currently set on `Side`, since custom backgrounds define their own
+positions. In FantaCode the text is escaped like any string.
+
 ### `x-fanta-codec: string`
 
 On a packet schema. Bypasses the generic positional walker for that
@@ -189,6 +199,16 @@ from the end of the packet, and for an empty `number`/`integer` slot (some
 servers send `SI#110###%` or `PV###7#%`). An empty slot of any other type keeps
 its own meaning (an empty string stays empty), and an empty number without a
 `default` is still an error. `conformance/lenient.json` pins these cases.
+
+### Optional properties
+
+A property that is neither in `required` nor has a `default` is optional: it
+can be absent, which is different from empty. A decoder leaves it unset
+(JSON key missing, or FantaCode slot missing from the end of the packet) and an
+encoder omits it when unset, so an optional property must be the last in the
+packet. Currently only `BN` `position`: AO2-Client redraws the scene when the
+position is present, even empty, and only changes the background when it is
+absent.
 
 ### `x-json-only: true`
 

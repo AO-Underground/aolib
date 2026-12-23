@@ -27,6 +27,12 @@ Every packet schema, in each direction, has at least one vector. Strings carry
 `#`/`&`/`%`/`$` wherever a field allows them, so escaping is checked
 everywhere.
 
+## Extended vectors
+
+`extended.json` has the same form as `vectors.json` and pins spec rules the Go
+and C++ bindings implement before the others: free-text positions
+(`x-known-values`) and optional properties (`BN` without a position).
+
 ## Lenient decoding
 
 `lenient.json` holds malformed packets real servers send (a missing trailing

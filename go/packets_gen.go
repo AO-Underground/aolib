@@ -264,7 +264,7 @@ func ParseBD(body []string) (*BD, error) {
 // BN: Changes the area background, optionally moving the client to a position.
 type BN struct {
 	Background string         `json:"background"`
-	Position   string         `json:"position"`
+	Position   *string        `json:"position,omitempty"`
 	Extras     map[string]any `json:"-"`
 }
 
@@ -282,7 +282,9 @@ func NewBN() *BN { return &BN{} }
 func (p *BN) Args() []string {
 	var args []string
 	args = append(args, escapeFanta(p.Background))
-	args = append(args, escapeFanta(p.Position))
+	if p.Position != nil {
+		args = append(args, escapeFanta(*p.Position))
+	}
 	return args
 }
 
@@ -297,7 +299,10 @@ func ParseBN(body []string) (*BN, error) {
 	cursor := 0
 	p.Background = unescapeFanta(get(cursor))
 	cursor++
-	p.Position = unescapeFanta(get(cursor))
+	if cursor < len(body) {
+		v := unescapeFanta(get(cursor))
+		p.Position = &v
+	}
 	cursor++
 	return p, nil
 }
@@ -2025,7 +2030,7 @@ func (p *MSToClient) Args() []string {
 	args = append(args, escapeFanta(p.Character))
 	args = append(args, escapeFanta(p.Emote))
 	args = append(args, escapeFanta(p.Message))
-	args = append(args, string(p.Side))
+	args = append(args, escapeFanta(string(p.Side)))
 	args = append(args, escapeFanta(p.SfxName))
 	args = append(args, itoa(emoteModifierToWire[p.EmoteModifier]))
 	args = append(args, itoa(p.CharID))
@@ -2080,7 +2085,7 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	cursor++
 	p.Message = unescapeFanta(get(cursor))
 	cursor++
-	p.Side = Side(get(cursor))
+	p.Side = Side(unescapeFanta(get(cursor)))
 	cursor++
 	p.SfxName = unescapeFanta(get(cursor))
 	cursor++
@@ -2229,7 +2234,7 @@ func (p *MSToServer) Args() []string {
 	args = append(args, escapeFanta(p.Character))
 	args = append(args, escapeFanta(p.Emote))
 	args = append(args, escapeFanta(p.Message))
-	args = append(args, string(p.Side))
+	args = append(args, escapeFanta(string(p.Side)))
 	args = append(args, escapeFanta(p.SfxName))
 	args = append(args, itoa(emoteModifierToWire[p.EmoteModifier]))
 	args = append(args, itoa(p.CharID))
@@ -2280,7 +2285,7 @@ func ParseMSToServer(body []string) (*MSToServer, error) {
 	cursor++
 	p.Message = unescapeFanta(get(cursor))
 	cursor++
-	p.Side = Side(get(cursor))
+	p.Side = Side(unescapeFanta(get(cursor)))
 	cursor++
 	if cursor < len(body) {
 		p.SfxName = unescapeFanta(get(cursor))
@@ -3075,7 +3080,7 @@ func NewSP() *SP { return &SP{} }
 
 func (p *SP) Args() []string {
 	var args []string
-	args = append(args, string(p.Side))
+	args = append(args, escapeFanta(string(p.Side)))
 	return args
 }
 
@@ -3088,7 +3093,7 @@ func ParseSP(body []string) (*SP, error) {
 		return ""
 	}
 	cursor := 0
-	p.Side = Side(get(cursor))
+	p.Side = Side(unescapeFanta(get(cursor)))
 	cursor++
 	return p, nil
 }
