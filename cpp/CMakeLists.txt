@@ -62,7 +62,10 @@ set_target_properties(aolib-cpp PROPERTIES
 # aolib-gen: code generator, reads ../spec and emits generated sources.
 # ---------------------------------------------------------------------------
 
-add_executable(aolib-gen ${CMAKE_CURRENT_SOURCE_DIR}/aolib-gen/main.cpp)
+add_executable(aolib-gen
+    ${CMAKE_CURRENT_SOURCE_DIR}/aolib-gen/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/aolib-gen/qt_gen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/aolib-gen/spec_model.cpp)
 target_include_directories(aolib-gen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_link_libraries(aolib-gen PRIVATE nlohmann_json)
 
