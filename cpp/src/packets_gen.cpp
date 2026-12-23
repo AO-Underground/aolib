@@ -1893,7 +1893,7 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) p.char_id = parse_wire_int(body[cursor], "char_id");
     cursor++;
-    if (cursor < body.size() && !body[cursor].empty()) p.sfx_delay = parse_wire_int(body[cursor], "sfx_delay");
+    if (cursor < body.size() && !body[cursor].empty()) p.sfx_delay = wire_int_or(body[cursor], 0);
     cursor++;
     if (cursor < body.size()) {
         bool found = false;
@@ -1902,11 +1902,11 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
         if (found) p.custom_shout = parts.second;
     }
     cursor++;
-    if (cursor < body.size() && !body[cursor].empty()) p.evidence_id = parse_wire_int(body[cursor], "evidence_id");
+    if (cursor < body.size() && !body[cursor].empty()) p.evidence_id = wire_int_or(body[cursor], 0);
     cursor++;
     if (cursor < body.size()) p.flip = wire_enum_or(body[cursor], "flip", flip_from_wire, Flip::none);
     cursor++;
-    if (cursor < body.size()) p.realization = parse_wire_bool(body[cursor], "realization");
+    if (cursor < body.size()) p.realization = wire_to_bool(body[cursor]);
     cursor++;
     if (cursor < body.size()) p.text_color = wire_enum_or(body[cursor], "text_color", text_color_from_wire, TextColor::white);
     cursor++;
@@ -1914,25 +1914,25 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) {
         auto parts = split_caret(body[cursor]);
-        p.paired_charid = parse_wire_int(parts.first, "paired_charid");
-        if (parts.second.empty()) { p.paired_order = 0; } else { p.paired_order = parse_wire_int(parts.second, "paired_order"); }
+        p.paired_charid = wire_int_or(parts.first, -1);
+        if (parts.second.empty()) { p.paired_order = 0; } else { p.paired_order = wire_int_or(parts.second, 0); }
     }
     cursor++;
     if (cursor < body.size()) p.paired_name = unescape_fanta(body[cursor]);
     cursor++;
     if (cursor < body.size()) p.paired_emote = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size() && !body[cursor].empty()) p.offset = offset_from_wire(body[cursor]);
+    if (cursor < body.size() && !body[cursor].empty()) p.offset = offset_from_wire(body[cursor], true);
     cursor++;
-    if (cursor < body.size() && !body[cursor].empty()) p.paired_offset = offset_from_wire(body[cursor]);
+    if (cursor < body.size() && !body[cursor].empty()) p.paired_offset = offset_from_wire(body[cursor], true);
     cursor++;
     if (cursor < body.size()) p.paired_flip = wire_enum_or(body[cursor], "paired_flip", flip_from_wire, Flip::none);
     cursor++;
-    if (cursor < body.size()) p.noninterrupting_preanim = parse_wire_bool(body[cursor], "noninterrupting_preanim");
+    if (cursor < body.size()) p.noninterrupting_preanim = wire_to_bool(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.sfx_looping = parse_wire_bool(body[cursor], "sfx_looping");
+    if (cursor < body.size()) p.sfx_looping = wire_to_bool(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.screenshake = parse_wire_bool(body[cursor], "screenshake");
+    if (cursor < body.size()) p.screenshake = wire_to_bool(body[cursor]);
     cursor++;
     if (cursor < body.size()) p.frames_shake = unescape_fanta(body[cursor]);
     cursor++;
@@ -1940,13 +1940,13 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) p.frames_sfx = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.additive = parse_wire_bool(body[cursor], "additive");
+    if (cursor < body.size()) p.additive = wire_to_bool(body[cursor]);
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.effect = effect_from_wire(body[cursor]);
     cursor++;
     if (cursor < body.size()) p.blip_name = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.slide = parse_wire_bool(body[cursor], "slide");
+    if (cursor < body.size()) p.slide = wire_to_bool(body[cursor]);
     cursor++;
     return p;
 }

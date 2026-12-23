@@ -35,9 +35,6 @@ struct WriteError
     bool operator==(const WriteError &) const = default;
 };
 
-// Frames longer than this many characters are refused as damaged, so one frame cannot take all memory.
-inline constexpr qsizetype maxFrameLength = 16 * 1024 * 1024;
-
 // A frame is read in the form it starts with: '{' is JSON, anything else FantaCode.
 [[nodiscard]] std::expected<PacketToClient, ParseError> readPacketToClient(QStringView frame);
 [[nodiscard]] std::expected<PacketToServer, ParseError> readPacketToServer(QStringView frame);

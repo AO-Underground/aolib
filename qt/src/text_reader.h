@@ -44,6 +44,11 @@ public:
     void integerOrDefault(int &out, QLatin1StringView name);
     void boolean(bool &out, QLatin1StringView name);
     void boolean(std::optional<bool> &out, QLatin1StringView name);
+    // Any text that is no number reads as `unknown`, a blank slot too.
+    void integerOr(int &out, int unknown);
+    // Only "1" is true.
+    void booleanOrFalse(bool &out);
+    void booleanOrFalse(std::optional<bool> &out);
 
     // Whether the packet has at least `count` slots.
     [[nodiscard]] bool hasSlots(qsizetype count) const;
@@ -63,12 +68,16 @@ public:
     template<class T, std::size_t N>
     void flags(T &out, const std::array<FlagBit<T>, N> &bits, QLatin1StringView name);
 
+    // With `lenient`, a part that is no number reads as 0.
     template<class T>
-    void object(T &out, const ObjectWire &wire, QLatin1StringView name);
+    void object(T &out, const ObjectWire &wire, QLatin1StringView name, bool lenient = false);
 
     // One slot holding a number and, after a '^', a second number.
     void numberWithSuffix(int &base, int &suffix, int suffixDefault, QLatin1StringView baseName,
                           QLatin1StringView suffixName);
+
+    // The same where a part that is no number reads as the given value.
+    void numberWithSuffixOr(int &base, int &suffix, int suffixDefault, int baseUnknown, int suffixUnknown);
 
     // The remaining slots, one item each.
     void rest(QStringList &out);
@@ -92,6 +101,7 @@ private:
     QChar m_separator;
     qsizetype m_partsLeft;
     bool m_more = true;
+    bool m_lenient = false;
 };
 
 template<class E>
@@ -173,7 +183,7 @@ void TextReader::flags(T &out, const std::array<FlagBit<T>, N> &bits, QLatin1Str
 }
 
 template<class T>
-void TextReader::object(T &out, const ObjectWire &wire, QLatin1StringView name)
+void TextReader::object(T &out, const ObjectWire &wire, QLatin1StringView name, bool lenient)
 {
     std::optional<QStringView> slot = take();
     if (!slot || (wire.blankIsDefault && slot->isEmpty()))
@@ -185,6 +195,7 @@ void TextReader::object(T &out, const ObjectWire &wire, QLatin1StringView name)
         slot = unescaped;
     }
     TextReader parts(*slot, wire.separator, wire.fields);
+    parts.m_lenient = lenient;
     readText(parts, out);
     absorb(parts, name);
 }

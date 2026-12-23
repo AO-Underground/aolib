@@ -148,6 +148,8 @@ type Schema struct {
 	XFantaSuffixOf    string
 	XFantaSuffixSep   string
 	XFantaUnknown     string
+	XFantaUnknownInt  int
+	HasUnknown        bool
 	XFantaMinSlots    int
 	XFantaSeparator   string
 	XJSONOnly         bool
@@ -186,6 +188,8 @@ func schemaFromJSON(name string, o *ojson) *Schema {
 	s.XFantaSuffixOf = o.str("x-fanta-suffix-of")
 	s.XFantaSuffixSep = o.str("x-fanta-suffix-separator")
 	s.XFantaUnknown = o.str("x-fanta-unknown")
+	s.XFantaUnknownInt = o.num("x-fanta-unknown")
+	s.HasUnknown = o.has("x-fanta-unknown")
 	s.XFantaMinSlots = o.num("x-fanta-min-slots")
 	s.XFantaSeparator = o.str("x-fanta-separator")
 	s.XJSONOnly = o.has("x-json-only")
@@ -540,6 +544,9 @@ func decodeValue(p *Prop, tok string, enumNames, typeNames map[string]*Schema) s
 	}
 	switch p.Schema.TypeStr {
 	case "number", "integer":
+		if n := p.Schema.XFantaUnknownInt; n != 0 {
+			return fmt.Sprintf("atoiOr(%s, %d)", tok, n)
+		}
 		return fmt.Sprintf("atoiOrZero(%s)", tok)
 	case "boolean":
 		return fmt.Sprintf("wireToBool(%s)", tok)
@@ -559,6 +566,17 @@ func decodeEnumStmt(p *Prop, tok string, enumNames, typeNames map[string]*Schema
 	field := pascalCase(p.Name)
 	return fmt.Sprintf("%[1]sv, err := wireEnumOr(%[2]sFromWire, %[3]q, %[4]s, %[5]s(%[6]q))\n%[1]sif err != nil {\n%[1]s\treturn nil, err\n%[1]s}\n%[1]sp.%[7]s = v\n",
 		indent, lowerFirst(e.Name), p.Name, tok, e.Name, p.Schema.XFantaUnknown, field)
+}
+
+// usesUnknown reports whether a packet has a property with x-fanta-unknown; its
+// other numbers are then read strictly.
+func usesUnknown(s *Schema) bool {
+	for _, p := range s.Properties {
+		if p.Schema.HasUnknown {
+			return true
+		}
+	}
+	return false
 }
 
 // isOptional reports whether a property is neither required nor defaulted, so
@@ -1008,6 +1026,10 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 			}
 			if p.Schema.XFantaUnknown != "" {
 				fmt.Fprintf(&b, "\tif cursor < len(body) {\n%s\t} else {\n\t\tp.%s = %s\n\t}\n\tcursor++\n", decodeEnumStmt(&p, "get(cursor)", enumNames, typeNames, "\t\t"), pascalCase(p.Name), jsonDefaultLiteral(&p, enumNames))
+				continue
+			}
+			if tn := p.Schema.TypeStr; (tn == "number" || tn == "integer") && !p.Schema.HasUnknown && usesUnknown(s) {
+				fmt.Fprintf(&b, "\t{\n\t\tn, err := atoiStrict(%q, get(cursor))\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tp.%s = n\n\t}\n\tcursor++\n", p.Name, pascalCase(p.Name))
 				continue
 			}
 			fmt.Fprintf(&b, "\t%s\n\tcursor++\n", decodeStmt(&p, enumNames, typeNames))

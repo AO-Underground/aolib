@@ -223,21 +223,43 @@ damaged packet), instead of reading the missing ones as their defaults. Set on
 slot is what is between two `#`, and a trailing `#%` closes the last one. JSON
 frames are checked by `required` only.
 
-### `x-fanta-unknown: string`
+### `x-fanta-unknown`
 
-On a property that `$ref`s an enum with `x-wire-ints`. When decoding FantaCode, a
-slot that is an integer no `x-wire-ints` entry names reads as this enumerator
-instead of failing the packet; a slot that is not an integer is still an error.
-Encoding stays strict, and JSON is not affected. Each value follows what
-AO2-Client does with a number it does not know, in `MSToClient`:
+On a property of an `MSToClient`. When decoding FantaCode, a slot that does not
+hold what its type expects reads as this value instead of failing the packet
+(a boolean, number or offset slot of any text; an enum slot only for an unknown integer).
+Encoding stays strict, and JSON is not affected. AO2-Client reads its fields with
+`toInt()` (text that is no integer, or does not fit an int, is 0) or with a
+comparison to `"1"`, so the value follows what it does with them:
 
-| field | unknown number reads as | AO2-Client |
+- an enum with `x-wire-ints`: the enumerator name, for an integer no
+  `x-wire-ints` entry names (or too large for an int). A slot that is no
+  integer at all is still an error.
+- a `boolean`: the value (`false`) of any slot that is not `0` or `1`, which
+  AO2-Client reads as false.
+- a number: the value of a slot that is no integer that fits an int, blank
+  included.
+- an `object` of numbers: the value of each sub-token that is no integer.
+  Missing sub-tokens still read as their `default`.
+
+On a packet that uses it, the rest of the slot rules are unchanged; a property
+without it keeps its error. The values, from AO2-Client (`courtroom.cpp`):
+
+| field | reads as | AO2-Client |
 |---|---|---|
 | `desk_modifier` | `shown` | any nonzero value shows the desk (`set_scene(bool)`) |
 | `emote_modifier` | `no_preanim` | unknown values reset to `IDLE` (`handle_emote_mod`) |
 | `shout_modifier` | `none` | only 1 to 4 start a shout (`handle_objection`) |
 | `flip`, `paired_flip` | `none` | only 1 flips (`== 1`) |
 | `text_color` | `white` | indexes past its colour list out of bounds, so no behaviour to follow; `white` is the default colour |
+| `realization`, `noninterrupting_preanim`, `sfx_looping`, `screenshake`, `additive`, `slide` | `false` | compared to `"1"` (`noninterrupting_preanim` with `toInt() == 1`, so `01` is true there and false here) |
+| `sfx_delay`, `evidence_id`, `paired_order` | `0` | `toInt()` |
+| `paired_charid` | `-1` | no pair is shown unless `toInt(&ok)` succeeds (`display_pair_character`) |
+| `offset`, `paired_offset` | `0` per sub-token | `toInt()` of each part |
+
+`char_id` has no `x-fanta-unknown`, so a `char_id` that is no number refuses the
+packet: AO2-Client would read 0 and show the message as character 0, the wrong
+speaker.
 
 ### `x-json-only: true`
 

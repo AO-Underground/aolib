@@ -46,7 +46,7 @@ class HostileTest : public QObject
 
 private slots:
     void deeplyNestedJsonIsRefusedOrKept();
-    void hugeFramesAreRefused();
+    void hugeFramesAreRead();
     void manySlotsTakeLinearTime_data();
     void manySlotsTakeLinearTime();
     void manyKeysTakeLinearTime();
@@ -75,22 +75,24 @@ void HostileTest::deeplyNestedJsonIsRefusedOrKept()
     }
 }
 
-void HostileTest::hugeFramesAreRefused()
+void HostileTest::hugeFramesAreRead()
 {
-    const QString frame(maxFrameLength + 1, u'a');
-    const auto text = readPacketToClient(frame);
-    QVERIFY(!text);
-    QCOMPARE(text.error().kind, ParseError::Kind::Damaged);
+    constexpr qsizetype hugeLength = 32 * 1024 * 1024;
+    QElapsedTimer timer;
+    timer.start();
+    const QString text = u"HI#"_s + QString(hugeLength, u'a') + u"#%"_s;
+    const auto fromText = readPacketToServer(text);
+    QVERIFY(fromText);
+    QCOMPARE(std::get<HI>(*fromText).hdid.size(), hugeLength);
 
-    const QString json = u"{\"$header\":\"HI\",\"hdid\":\""_s + frame + u"\"}"_s;
-    QVERIFY(!readPacketToServer(json));
+    const QString json = u"{\"$header\":\"HI\",\"hdid\":\""_s + QString(hugeLength, u'a') + u"\"}"_s;
+    const auto fromJson = readPacketToServer(json);
+    QVERIFY(fromJson);
+    QCOMPARE(std::get<HI>(*fromJson).hdid.size(), hugeLength);
 
-    // The longest frame that is allowed is still read.
-    const qsizetype framing = 5;
-    const QString allowed = u"HI#"_s + QString(maxFrameLength - framing, u'a') + u"#%"_s;
-    const auto result = readPacketToServer(allowed);
-    QVERIFY(result);
-    QCOMPARE(std::get<HI>(*result).hdid.size(), maxFrameLength - framing);
+    const QString extra = u"{\"$header\":\"HI\",\"hdid\":\"x\",\"more\":\""_s + QString(hugeLength, u'b') + u"\"}"_s;
+    QVERIFY(readPacketToServer(extra));
+    QVERIFY2(timer.elapsed() < patienceMs, "too slow");
 }
 
 void HostileTest::manySlotsTakeLinearTime_data()

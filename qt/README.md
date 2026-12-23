@@ -38,8 +38,9 @@ const auto wire = ao2::writePacket(ao2::PacketToServer(ao2::HI{.hdid = u"abc"_s}
   the `@3#` mark of several players on one connection.
 - Reading follows the C++ binding (`cpp/`), with these differences: a JSON number
   must be whole and fit an `int` (the C++ binding truncates), schema defaults of
-  text fields apply, a text with the separator of its object or list cannot be
-  written, and a frame longer than `ao2::maxFrameLength` is damaged.
+  text fields apply, and a text with the separator of its object or list cannot be
+  written. The length of a frame is not limited here; whoever receives the frames
+  limits them, as Qt's WebSocket does.
 
 ## Tests
 

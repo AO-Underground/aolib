@@ -2127,7 +2127,13 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 		p.EmoteModifier = EmoteModifier("no_preanim")
 	}
 	cursor++
-	p.CharID = atoiOrZero(get(cursor))
+	{
+		n, err := atoiStrict("char_id", get(cursor))
+		if err != nil {
+			return nil, err
+		}
+		p.CharID = n
+	}
 	cursor++
 	p.SfxDelay = atoiOrZero(get(cursor))
 	cursor++
@@ -2173,7 +2179,7 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	cursor++
 	if cursor < len(body) {
 		base, order := splitCaret(get(cursor))
-		p.PairedCharID = atoiOrZero(base)
+		p.PairedCharID = atoiOr(base, -1)
 		p.PairedOrder = atoiOrZero(order)
 	} else {
 		p.PairedCharID = -1

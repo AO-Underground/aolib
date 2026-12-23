@@ -39,6 +39,7 @@ private slots:
     void missingTrailingSlotsKeepTheDefaults();
     void blankNumbersWithADefaultKeepIt();
     void unknownNumbersReadAsTheSpecSays();
+    void oddBooleansAndNumbersReadLikeAO2Client();
     void customShoutsAndBlipsRoundTrip();
     void specDefaultsOfTextFieldsApply();
     void escapedTextComesBack();
@@ -90,14 +91,11 @@ void CodecTest::damagedFramesAreRefused_data()
     row("boolean is not 0 or 1", false, u"ST#theme#2#%"_s, u"ST"_s, u"expected 0 or 1"_s);
     row("fewer fields than AO2-Client reads", false, u"MS#1##Phoenix#normal#Hi#def##0#2#0#0#0#0#%"_s, u"MS"_s,
         u"at least 15 fields"_s);
-    row("object number is blank", false, QString(msFrame).replace(u"#0&0#"_s, u"#5&#"_s), u"MS"_s, u"offset"_s);
-    row("object has too much", false, QString(msFrame).replace(u"#0&0#"_s, u"#5&1&2#"_s), u"MS"_s, u"offset"_s);
     row("item number is text", false, u"CI#1#x&data#%"_s, u"CI"_s, u"entries"_s);
     row("arup type is unknown", false, u"ARUP#7#1#%"_s, u"ARUP"_s, u"unknown value 7"_s);
     row("arup count is text", false, u"ARUP#0#x#%"_s, u"ARUP"_s, u"update_data"_s);
     row("judge variant is unknown", false, u"RT#judgeruling#2#%"_s, u"RT"_s, u"variant"_s);
     row("judge animation is empty", false, u"RT##%"_s, u"RT"_s, u"empty"_s);
-    row("pair suffix is text", false, QString(msFrame).replace(u"#-1#"_s, u"#-1^x#"_s), u"MS"_s, u"paired_order"_s);
 
     row("json is not json", false, u"{"_s, u""_s, u"invalid JSON"_s);
     row("json has no header", false, u"{\"hdid\":\"x\"}"_s, u""_s, u"$header"_s);
@@ -246,6 +244,39 @@ void CodecTest::unknownNumbersReadAsTheSpecSays()
     const auto huge = readPacketToClient(u"MS#1##Phoenix#normal#Hi#def##0#2#0#99999999999999999999#0#0#0#0#%"_s);
     QVERIFY(huge);
     QVERIFY(as<MSToClient>(huge).shout_modifier == ShoutModifier::none);
+}
+
+void CodecTest::oddBooleansAndNumbersReadLikeAO2Client()
+{
+    // Replaces slots of msFrame, counted after the header.
+    const auto withSlots = [](const QList<std::pair<qsizetype, QString>> &set) {
+        QStringList parts = msFrame.split(u'#');
+        for (const auto &[slot, value] : set)
+            parts[slot + 1] = value;
+        return parts.join(u'#');
+    };
+
+    const auto odd = readPacketToClient(withSlots({{13, u"x"_s}, {22, u""_s}, {23, u"2"_s}, {24, u"yes"_s}, {28, u"01"_s},
+                                                   {9, u"abc"_s}, {11, u""_s}, {16, u"x^y"_s}, {19, u"5&1&2"_s},
+                                                   {20, u"1&x"_s}}));
+    QVERIFY2(odd, qPrintable(reasonOf(odd)));
+    const MSToClient &ms = as<MSToClient>(odd);
+    QVERIFY(!ms.realization && !ms.noninterrupting_preanim && !ms.sfx_looping && !ms.screenshake && !ms.additive);
+    QCOMPARE(ms.sfx_delay, 0);
+    QCOMPARE(ms.evidence_id, 0);
+    QCOMPARE(ms.paired_charid, -1);
+    QCOMPARE(ms.paired_order, 0);
+    QCOMPARE(ms.offset.x, 5);
+    QCOMPARE(ms.offset.y, 1);
+    QCOMPARE(ms.paired_offset.x, 1);
+    QCOMPARE(ms.paired_offset.y, 0);
+
+    // Only a character that is no number refuses the packet: AO2-Client would show character 0.
+    for (const QString &id : {u"x"_s, u""_s, u"99999999999999999999"_s}) {
+        const auto refused = readPacketToClient(withSlots({{8, id}}));
+        QVERIFY(!refused);
+        QVERIFY(reasonOf(refused).contains(u"char_id"_s));
+    }
 }
 
 void CodecTest::customShoutsAndBlipsRoundTrip()

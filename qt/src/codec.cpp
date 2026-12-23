@@ -85,9 +85,6 @@ std::expected<Variant, ParseError> finish(std::optional<std::expected<Variant, Q
 template<class Variant, class ReadText, class ReadJson>
 std::expected<Variant, ParseError> readFrame(QStringView frame, ReadText readText, ReadJson readJson)
 {
-    if (frame.size() > maxFrameLength)
-        return std::unexpected(damaged({}, u"the frame is longer than the limit"_s));
-
     if (frame.startsWith(u'{')) {
         const auto json = parseJsonFrame(frame);
         if (!json)

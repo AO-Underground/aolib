@@ -42,6 +42,6 @@ the fanta form decodes to the same packet as the JSON form.
 
 `lenient-extended.json` holds the same kind of vectors for rules only the Go, C++
 and Qt bindings implement before the others: an MS with an unknown number in an
-enum field (`x-fanta-unknown`) and the escaped or bare forms of a custom shout.
+enum field, odd yes/no and number slots (`x-fanta-unknown`) and the escaped or bare forms of a custom shout.
 A frame that an MS to the client is refused for (`x-fanta-min-slots`) cannot be a
 vector, so each binding tests that itself.

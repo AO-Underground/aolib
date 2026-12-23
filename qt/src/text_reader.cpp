@@ -32,8 +32,33 @@ void TextReader::string(std::optional<QString> &out)
 void TextReader::integer(int &out, QLatin1StringView name)
 {
     const std::optional<QStringView> slot = take();
+    if (!slot || parseWireInt(*slot, out))
+        return;
+    if (!m_lenient)
+        return failField(name, notANumber(*slot));
+    // AO2-Client reads a part of an offset up to the next '&'.
+    const qsizetype cut = slot->indexOf(m_separator);
+    if (cut < 0 || !parseWireInt(slot->first(cut), out))
+        out = 0;
+}
+
+void TextReader::integerOr(int &out, int unknown)
+{
+    const std::optional<QStringView> slot = take();
     if (slot && !parseWireInt(*slot, out))
-        failField(name, notANumber(*slot));
+        out = unknown;
+}
+
+void TextReader::booleanOrFalse(bool &out)
+{
+    if (const std::optional<QStringView> slot = take())
+        out = *slot == u"1";
+}
+
+void TextReader::booleanOrFalse(std::optional<bool> &out)
+{
+    if (const std::optional<QStringView> slot = take())
+        out = *slot == u"1";
 }
 
 void TextReader::integerOrDefault(int &out, QLatin1StringView name)
@@ -98,6 +123,23 @@ void TextReader::numberWithSuffix(int &base, int &suffix, int suffixDefault, QLa
         suffix = suffixDefault;
     else if (!parseWireInt(second, suffix))
         failField(suffixName, notANumber(second));
+}
+
+void TextReader::numberWithSuffixOr(int &base, int &suffix, int suffixDefault, int baseUnknown, int suffixUnknown)
+{
+    const std::optional<QStringView> slot = take();
+    if (!slot)
+        return;
+
+    const qsizetype caret = slot->indexOf(u'^');
+    const QStringView first = caret < 0 ? *slot : slot->first(caret);
+    const QStringView second = caret < 0 ? QStringView() : slot->sliced(caret + 1);
+    if (!parseWireInt(first, base))
+        base = baseUnknown;
+    if (second.isEmpty())
+        suffix = suffixDefault;
+    else if (!parseWireInt(second, suffix))
+        suffix = suffixUnknown;
 }
 
 void TextReader::rest(QStringList &out)

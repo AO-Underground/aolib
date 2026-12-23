@@ -48,6 +48,24 @@ func atoiOrZero(s string) int {
 	return n
 }
 
+// atoiOr is atoiOrZero with another value for a token that is no int.
+func atoiOr(s string, unknown int) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return unknown
+	}
+	return n
+}
+
+// atoiStrict reads a slot that must be an int that fits.
+func atoiStrict(field, s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("aolib: %s: %q is not a number", field, s)
+	}
+	return n, nil
+}
+
 // getStr returns body[i] or "" if i is out of range.
 func getStr(body []string, i int) string {
 	if i < len(body) {
@@ -77,7 +95,8 @@ func offsetFromWire(s string) Offset {
 	parts := strings.SplitN(s, "&", 2)
 	o := Offset{X: atoiOrZero(parts[0])}
 	if len(parts) == 2 {
-		o.Y = atoiOrZero(parts[1])
+		y, _, _ := strings.Cut(parts[1], "&")
+		o.Y = atoiOrZero(y)
 	}
 	return o
 }

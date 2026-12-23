@@ -74,3 +74,40 @@ TEST_CASE("a number that does not fit an int is an Error") {
     // An unknown enum number that is too big still reads as unknown.
     CHECK(decode_ms(chat_frame("99999999999999999999")).shout_modifier == aolib::ShoutModifier::none);
 }
+
+namespace {
+// A full MS to the client with some slots (counted after the header) replaced.
+std::string with_slots(const std::map<std::size_t, std::string>& set) {
+    std::string frame = "MS#1##Phoenix#normal#Gotcha!#pro##0#2#0#0#0#0#0#2#Nick#-1###0&0#0&0#0#0#0#0####0#realization|custom|realize.wav#%";
+    std::vector<std::string> parts;
+    std::size_t start = 0;
+    for (std::size_t i; (i = frame.find('#', start)) != std::string::npos; start = i + 1) parts.push_back(frame.substr(start, i - start));
+    parts.push_back(frame.substr(start));
+    for (const auto& [slot, value] : set) parts[slot + 1] = value;
+    std::string out;
+    for (std::size_t i = 0; i < parts.size(); ++i) out += (i ? "#" : "") + parts[i];
+    return out;
+}
+}  // namespace
+
+TEST_CASE("odd booleans and numbers in an MS to the client read as AO2-Client does") {
+    auto ms = decode_ms(with_slots({{13, "x"}, {22, ""}, {23, "2"}, {24, "yes"}, {28, "01"},
+                                    {9, "abc"}, {11, ""}, {16, "x^y"}, {19, "5&1&2"}, {20, "1&x"}}));
+    CHECK_FALSE(ms.realization);
+    CHECK_FALSE(ms.noninterrupting_preanim);
+    CHECK_FALSE(ms.sfx_looping);
+    CHECK_FALSE(ms.screenshake);
+    CHECK_FALSE(ms.additive);
+    CHECK(ms.sfx_delay == 0);
+    CHECK(ms.evidence_id == 0);
+    CHECK(ms.paired_charid == -1);
+    CHECK(ms.paired_order == 0);
+    CHECK(ms.offset.x == 5);
+    CHECK(ms.offset.y == 1);
+    CHECK(ms.paired_offset.x == 1);
+    CHECK(ms.paired_offset.y == 0);
+
+    // A speaker that is no number would be shown as character 0.
+    for (const char* id : {"x", "", "99999999999999999999"})
+        CHECK_THROWS_AS(aolib::decode_to_client(with_slots({{8, id}}), aolib::WireMode::fanta), aolib::Error);
+}

@@ -50,6 +50,10 @@ std::string scalar_encode(const std::string& expr, const ordered_json& s) {
 
 std::string scalar_decode(const std::string& expr, const std::string& name, const ordered_json& s) {
     std::string t = json_type(s);
+    if (s.contains("x-fanta-unknown")) {
+        if (t == "number" || t == "integer") return "wire_int_or(" + expr + ", " + s["x-fanta-unknown"].dump() + ")";
+        if (t == "boolean") return "wire_to_bool(" + expr + ")";
+    }
     if (t == "number" || t == "integer") return "parse_wire_int(" + expr + ", " + cpp_string_literal(name) + ")";
     if (t == "boolean") return "parse_wire_bool(" + expr + ", " + cpp_string_literal(name) + ")";
     return "unescape_fanta(" + expr + ")";
@@ -182,7 +186,10 @@ std::string wdec(const std::string& expr, const std::string& name, const ordered
             if (e->open) return sn + "_from_string(unescape_fanta(" + expr + "))";
             return sn + "_from_string(" + expr + ")";
         }
-        if (const TypeInfo* t = type_for(s, m)) return snake_case(t->name) + "_from_wire(" + expr + ")";
+        if (const TypeInfo* t = type_for(s, m)) {
+            bool lenient = s.contains("x-fanta-unknown") && t->wire_bits.empty();
+            return snake_case(t->name) + "_from_wire(" + expr + (lenient ? ", true)" : ")");
+        }
         return "unescape_fanta(" + expr + ")";
     }
     return scalar_decode(expr, name, s);
@@ -322,7 +329,7 @@ std::string emit_types(const Model& m) {
             }
             out += "    return " + join + ";\n}\n\n";
 
-            out += "inline " + t->name + " " + sn + "_from_wire(const std::string& s) {\n";
+            out += "inline " + t->name + " " + sn + "_from_wire(const std::string& s, bool lenient = false) {\n";
             if (sep == "|") out += "    if (s.empty()) return " + t->name + "{};\n";
             out += "    std::string t = s;\n";
             if (unescape_amp) {
@@ -330,8 +337,13 @@ std::string emit_types(const Model& m) {
             }
             out += "    auto parts = split_on(t, '" + sep + "', " + std::to_string(props.size()) + ");\n";
             out += "    " + t->name + " o;\n";
-            for (std::size_t i = 0; i < props.size(); ++i)
-                out += "    if (parts.size() > " + std::to_string(i) + ") o." + props[i].first + " = " + scalar_decode("parts[" + std::to_string(i) + "]", t->name + "." + props[i].first, props[i].second) + ";\n";
+            for (std::size_t i = 0; i < props.size(); ++i) {
+                std::string part = "parts[" + std::to_string(i) + "]";
+                std::string strict = scalar_decode(part, t->name + "." + props[i].first, props[i].second);
+                std::string jt = json_type(props[i].second);
+                std::string value = (jt == "number" || jt == "integer") ? "lenient ? wire_int_or(" + part + ".substr(0, " + part + ".find('&')), 0) : " + strict : strict;
+                out += "    if (parts.size() > " + std::to_string(i) + ") o." + props[i].first + " = " + value + ";\n";
+            }
             out += "    return o;\n}\n\n";
         }
     }
@@ -434,8 +446,7 @@ void emit_parse_field(std::string& out, const PacketInfo& p, const PropInfo& pro
         return;
     }
     if (type_for(s, m) != nullptr) {
-        std::string sn = snake_case(type_for(s, m)->name);
-        out += "    if (cursor < body.size() && !body[cursor].empty()) p." + key + " = " + sn + "_from_wire(body[cursor]);\n    cursor++;\n";
+        out += "    if (cursor < body.size() && !body[cursor].empty()) p." + key + " = " + wdec("body[cursor]", key, s, m) + ";\n    cursor++;\n";
         return;
     }
     // A blank number with a default keeps the default (spec/README.md, lenient decoding).

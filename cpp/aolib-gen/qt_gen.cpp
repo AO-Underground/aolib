@@ -101,6 +101,8 @@ struct Field {
     std::string suffixDefault;
     std::string baseDefault;
     std::string unknown;  // the enumerator an unknown wire number reads as, when the spec names one
+    std::string lenient;  // the value a wire number or yes/no slot of any other text reads as
+    std::string suffixLenient;
     char suffixSeparator = '^';
     bool suffixText = false;  // set on the field that carries a text suffix
 
@@ -224,7 +226,10 @@ private:
         }
         f.optional = !required && !f.hasDefault;
         f.suffixOf = s.value("x-fanta-suffix-of", "");
-        f.unknown = s.value("x-fanta-unknown", "");
+        if (s.contains("x-fanta-unknown")) {
+            if (s["x-fanta-unknown"].is_string()) f.unknown = s["x-fanta-unknown"].get<std::string>();
+            else f.lenient = s["x-fanta-unknown"].dump();
+        }
         f.suffixSeparator = s.value("x-fanta-suffix-separator", "^")[0];
 
         if (json_type(s) == "array") {
@@ -320,6 +325,7 @@ private:
             for (Field& base : packet.fields) {
                 if (base.key != f.suffixOf) continue;
                 base.suffixKey = f.key;
+                base.suffixLenient = f.lenient.empty() ? "0" : f.lenient;
                 base.suffixSeparator = f.suffixSeparator;
                 base.suffixText = f.kind == Kind::String;
                 base.suffixDefault = "0";
@@ -622,6 +628,9 @@ std::string text_read(const Field& f, const std::string& owner, bool topLevel) {
         return "in.enumWithText(" + member + ", " + owner + "." + f.suffixKey + ", u'" + std::string(1, f.suffixSeparator) + "', " +
                name + unknown + ");";
     }
+    if (!f.suffixKey.empty() && !f.lenient.empty())
+        return "in.numberWithSuffixOr(" + member + ", " + owner + "." + f.suffixKey + ", " + f.suffixDefault + ", " + f.lenient +
+               ", " + f.suffixLenient + ");";
     if (!f.suffixKey.empty())
         return "in.numberWithSuffix(" + member + ", " + owner + "." + f.suffixKey + ", " + f.suffixDefault + ", " + name +
                ", " + latin1(f.suffixKey) + ");";
@@ -638,13 +647,17 @@ std::string text_read(const Field& f, const std::string& owner, bool topLevel) {
     }
     switch (f.kind) {
         case Kind::String: return "in.string(" + member + ");";
-        case Kind::Integer: return std::string(topLevel && f.hasDefault ? "in.integerOrDefault(" : "in.integer(") + member + ", " + name + ");";
-        case Kind::Boolean: return "in.boolean(" + member + ", " + name + ");";
+        case Kind::Integer:
+            if (!f.lenient.empty()) return "in.integerOr(" + member + ", " + f.lenient + ");";
+            return std::string(topLevel && f.hasDefault ? "in.integerOrDefault(" : "in.integer(") + member + ", " + name + ");";
+        case Kind::Boolean:
+            if (!f.lenient.empty()) return "in.booleanOrFalse(" + member + ");";
+            return "in.boolean(" + member + ", " + name + ");";
         case Kind::Enum:
             if (f.en->wire_ints.empty()) throw std::runtime_error("aolib-gen: " + f.en->name + " has no FantaCode integers");
             return "in.wireEnum(" + member + ", " + name + (f.unknown.empty() ? "" : ", " + f.type + "::" + f.unknown) + ");";
         case Kind::Flags: return "in.flags(" + member + ", " + f.wire + ", " + name + ");";
-        case Kind::Object: return "in.object(" + member + ", " + f.wire + ", " + name + ");";
+        case Kind::Object: return "in.object(" + member + ", " + f.wire + ", " + name + (f.lenient.empty() ? "" : ", true") + ");";
     }
     return "";
 }

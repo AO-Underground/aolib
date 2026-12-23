@@ -113,7 +113,9 @@ pointer, nil when the packet leaves it out; MS uses this for `CustomShout` (the
 
 An MS to the client with fewer than 15 fields is refused, and an unknown number
 in one of its enum fields reads as the value AO2-Client treats it as
-(`x-fanta-unknown` in the spec).
+(`x-fanta-unknown` in the spec). The same MS reads a yes/no slot other than `1`
+as false and a number that is no number as AO2-Client does; only a `char_id`
+that is no number is refused.
 
 ## Extending
 

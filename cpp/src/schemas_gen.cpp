@@ -1943,7 +1943,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "sfx_delay": {
       "type": "number",
       "default": 0,
-      "description": "Delay before `sfx_name` plays, in ticks of 40 ms."
+      "description": "Delay before `sfx_name` plays, in ticks of 40 ms.",
+      "x-fanta-unknown": 0
     },
     "shout_modifier": {
       "$ref": "../../types/ShoutModifier.schema.json",
@@ -1960,7 +1961,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "evidence_id": {
       "type": "number",
       "default": 0,
-      "description": "1-based index of the evidence item to present; 0 for none."
+      "description": "1-based index of the evidence item to present; 0 for none.",
+      "x-fanta-unknown": 0
     },
     "flip": {
       "$ref": "../../types/Flip.schema.json",
@@ -1971,7 +1973,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "realization": {
       "type": "boolean",
       "default": false,
-      "description": "Flash the screen and play the realization sound."
+      "description": "Flash the screen and play the realization sound.",
+      "x-fanta-unknown": false
     },
     "text_color": {
       "$ref": "../../types/TextColor.schema.json",
@@ -1987,13 +1990,15 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "paired_charid": {
       "type": "number",
       "default": -1,
-      "description": "Paired character's ID, or -1 for no pair."
+      "description": "Paired character's ID, or -1 for no pair.",
+      "x-fanta-unknown": -1
     },
     "paired_order": {
       "type": "integer",
       "default": 0,
       "description": "Z-order of the paired character relative to the speaker; 0 renders behind (the default), 1 in front. Packed onto paired_charid as `<id>^1` when 1, the bare `<id>` otherwise.",
-      "x-fanta-suffix-of": "paired_charid"
+      "x-fanta-suffix-of": "paired_charid",
+      "x-fanta-unknown": 0
     },
     "paired_name": {
       "type": "string",
@@ -2011,7 +2016,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
         "x": 0,
         "y": 0
       },
-      "description": "Speaker's horizontal and vertical offset, in percent of the viewport."
+      "description": "Speaker's horizontal and vertical offset, in percent of the viewport.",
+      "x-fanta-unknown": 0
     },
     "paired_offset": {
       "$ref": "../../types/Offset.schema.json",
@@ -2019,7 +2025,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
         "x": 0,
         "y": 0
       },
-      "description": "Paired character's offset; empty on the wire when there is no pair."
+      "description": "Paired character's offset; empty on the wire when there is no pair.",
+      "x-fanta-unknown": 0
     },
     "paired_flip": {
       "$ref": "../../types/Flip.schema.json",
@@ -2030,17 +2037,20 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "noninterrupting_preanim": {
       "type": "boolean",
       "default": false,
-      "description": "Show the message while the preanim plays instead of after it."
+      "description": "Show the message while the preanim plays instead of after it.",
+      "x-fanta-unknown": false
     },
     "sfx_looping": {
       "type": "boolean",
       "default": false,
-      "description": "Loop the sound effect."
+      "description": "Loop the sound effect.",
+      "x-fanta-unknown": false
     },
     "screenshake": {
       "type": "boolean",
       "default": false,
-      "description": "Shake the screen."
+      "description": "Shake the screen.",
+      "x-fanta-unknown": false
     },
     "frames_shake": {
       "type": "string",
@@ -2060,7 +2070,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "additive": {
       "type": "boolean",
       "default": false,
-      "description": "Append the message to the previous one instead of replacing it."
+      "description": "Append the message to the previous one instead of replacing it.",
+      "x-fanta-unknown": false
     },
     "effect": {
       "$ref": "../../types/Effect.schema.json",
@@ -2077,7 +2088,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     },
     "slide": {
       "type": "boolean",
-      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise."
+      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise.",
+      "x-fanta-unknown": false
     }
   },
   "required": [

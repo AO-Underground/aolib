@@ -38,7 +38,7 @@ inline std::string effect_to_wire(const Effect& v) {
     return escape_fanta(v.name) + "|" + escape_fanta(v.folder) + "|" + escape_fanta(v.sound);
 }
 
-inline Effect effect_from_wire(const std::string& s) {
+inline Effect effect_from_wire(const std::string& s, bool lenient = false) {
     if (s.empty()) return Effect{};
     std::string t = s;
     auto parts = split_on(t, '|', 3);
@@ -117,14 +117,14 @@ inline std::string offset_to_wire(const Offset& v) {
     return std::to_string(v.x) + "&" + std::to_string(v.y);
 }
 
-inline Offset offset_from_wire(const std::string& s) {
+inline Offset offset_from_wire(const std::string& s, bool lenient = false) {
     std::string t = s;
     std::size_t pos = 0;
     while ((pos = t.find("<and>", pos)) != std::string::npos) { t.replace(pos, 5, "&"); pos += 1; }
     auto parts = split_on(t, '&', 2);
     Offset o;
-    if (parts.size() > 0) o.x = parse_wire_int(parts[0], "Offset.x");
-    if (parts.size() > 1) o.y = parse_wire_int(parts[1], "Offset.y");
+    if (parts.size() > 0) o.x = lenient ? wire_int_or(parts[0].substr(0, parts[0].find('&')), 0) : parse_wire_int(parts[0], "Offset.x");
+    if (parts.size() > 1) o.y = lenient ? wire_int_or(parts[1].substr(0, parts[1].find('&')), 0) : parse_wire_int(parts[1], "Offset.y");
     return o;
 }
 

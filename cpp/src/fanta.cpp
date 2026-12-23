@@ -75,6 +75,11 @@ bool try_parse_wire_int(const std::string& token, int& value) {
     return true;
 }
 
+int wire_int_or(const std::string& token, int unknown) {
+    int n = 0;
+    return try_parse_wire_int(token, n) ? n : unknown;
+}
+
 std::pair<std::string, std::string> split_first(const std::string& s, char sep, bool& found) {
     std::size_t i = s.find(sep);
     found = i != std::string::npos;

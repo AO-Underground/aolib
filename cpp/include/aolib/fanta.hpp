@@ -31,6 +31,9 @@ bool is_wire_int(const std::string& s);
 // Parse an integer token; false when it is not a decimal integer or does not fit an int.
 bool try_parse_wire_int(const std::string& token, int& value);
 
+// Parse an integer token; any text that is no int that fits reads as `unknown`.
+int wire_int_or(const std::string& token, int unknown);
+
 // A number that names no enumerator reads as `unknown`; a token that is no number still throws.
 template <class E, class FromWire>
 E wire_enum_or(const std::string& token, const std::string& name, FromWire from_wire, E unknown) {

@@ -75,3 +75,33 @@ func TestUnknownEnumNumbersReadLikeAO2Client(t *testing.T) {
 		t.Fatalf("a huge shout number read as %q", ms.ShoutModifier)
 	}
 }
+
+// withSlots replaces numbered slots (counted after the header) of a full MS.
+func withSlots(set map[int]string) string {
+	parts := strings.Split("MS#1##Phoenix#normal#Gotcha!#pro##0#2#0#0#0#0#0#2#Nick#-1###0&0#0&0#0#0#0#0####0#realization|custom|realize.wav#%", "#")
+	for i, v := range set {
+		parts[i+1] = v
+	}
+	return strings.Join(parts, "#")
+}
+
+func TestOddBooleansAndNumbersReadLikeAO2Client(t *testing.T) {
+	ms := decodeMS(t, withSlots(map[int]string{
+		13: "x", 22: "", 23: "2", 24: "yes", 28: "01",
+		9: "abc", 11: "", 16: "x^y", 19: "5&1&2", 20: "1&x",
+	}))
+	if ms.Realization || ms.NoninterruptingPreanim || ms.SfxLooping || ms.Screenshake || ms.Additive {
+		t.Fatalf("odd booleans read as true: %+v", ms)
+	}
+	if ms.SfxDelay != 0 || ms.EvidenceID != 0 || ms.PairedCharID != -1 || ms.PairedOrder != 0 {
+		t.Fatalf("odd numbers: %+v", ms)
+	}
+	if ms.Offset != (Offset{X: 5, Y: 1}) || ms.PairedOffset != (Offset{X: 1}) {
+		t.Fatalf("odd offsets: %+v %+v", ms.Offset, ms.PairedOffset)
+	}
+	for _, id := range []string{"x", "", "99999999999999999999"} {
+		if _, err := DecodeToClient([]byte(withSlots(map[int]string{8: id})), WireFanta); err == nil {
+			t.Fatalf("char_id %q was accepted", id)
+		}
+	}
+}

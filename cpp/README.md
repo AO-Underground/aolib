@@ -99,7 +99,9 @@ property that is neither required nor defaulted (`BN` `position`) is a
 An MS to the client with fewer than 15 fields is refused, and an unknown number
 in one of its enum fields (desk modifier, emote modifier, shout, flip, text
 colour) reads as the value AO2-Client treats it as (`x-fanta-unknown` in the
-spec). A number that does not fit an `int` is an `aolib::Error`.
+spec). The same MS reads a yes/no slot other than `1` as false and a number or
+offset part that is no number as AO2-Client does; only a `char_id` that is no
+number is refused. A number that does not fit an `int` elsewhere is an `aolib::Error`.
 
 A packet with `x-json-only` (GP) has no FantaCode form: encoding it as FantaCode
 throws, and a FantaCode frame with its header decodes as an unknown header.
