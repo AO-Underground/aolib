@@ -72,8 +72,10 @@ TEST_CASE("extended conformance vectors decode and re-encode byte-identically") 
 
 // Malformed packets real servers send: the fanta form must decode like the JSON form.
 TEST_CASE("lenient vectors decode like their JSON form") {
+    // lenient-extended.json holds the rules only Go, C++ and Qt implement so far.
     nlohmann::ordered_json vectors = load_vectors("lenient.json");
     REQUIRE(!vectors.empty());
+    for (const auto& v : load_vectors("lenient-extended.json")) vectors.push_back(v);
 
     for (const auto& v : vectors) {
         std::string id = v["id"].get<std::string>();

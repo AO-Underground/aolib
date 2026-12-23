@@ -322,7 +322,7 @@ static void writeText(TextWriter &out, const MSToClient &packet)
     out.wireEnum(packet.emote_modifier);
     out.integer(packet.char_id);
     out.integer(packet.sfx_delay);
-    out.wireEnum(packet.shout_modifier);
+    out.enumWithText(packet.shout_modifier, packet.custom_shout, u'&', ShoutModifier::none);
     out.integer(packet.evidence_id);
     out.wireEnum(packet.flip);
     out.boolean(packet.realization);
@@ -342,6 +342,8 @@ static void writeText(TextWriter &out, const MSToClient &packet)
     out.string(packet.frames_sfx);
     out.boolean(packet.additive);
     out.object(packet.effect, effectWire, "effect"_L1);
+    out.string(packet.blip_name, packet.slide.has_value());
+    out.boolean(packet.slide);
 }
 
 static void writeText(TextWriter &out, const MSToServer &packet)
@@ -356,7 +358,7 @@ static void writeText(TextWriter &out, const MSToServer &packet)
     out.wireEnum(packet.emote_modifier);
     out.integer(packet.char_id);
     out.integer(packet.sfx_delay);
-    out.wireEnum(packet.shout_modifier);
+    out.enumWithText(packet.shout_modifier, packet.custom_shout, u'&', ShoutModifier::none);
     out.integer(packet.evidence_id);
     out.wireEnum(packet.flip);
     out.boolean(packet.realization);
@@ -372,6 +374,8 @@ static void writeText(TextWriter &out, const MSToServer &packet)
     out.string(packet.frames_sfx);
     out.boolean(packet.additive);
     out.object(packet.effect, effectWire, "effect"_L1);
+    out.string(packet.blip_name, packet.slide.has_value());
+    out.boolean(packet.slide);
 }
 
 static void writeText(TextWriter &out, const MU &packet)

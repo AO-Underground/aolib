@@ -93,7 +93,13 @@ Every packet struct default-constructs to its spec defaults (like the Go
 A position (`Side`) is free text: a struct holding `value`, with the known
 positions as constants (`Side::def`) that compare equal to the same text. A
 property that is neither required nor defaulted (`BN` `position`) is a
-`std::optional`, empty when the packet leaves it out.
+`std::optional`, empty when the packet leaves it out. The MS packets use this for
+`custom_shout` (the `4&name` of a custom shout), `blip_name` and `slide`.
+
+An MS to the client with fewer than 15 fields is refused, and an unknown number
+in one of its enum fields (desk modifier, emote modifier, shout, flip, text
+colour) reads as the value AO2-Client treats it as (`x-fanta-unknown` in the
+spec). A number that does not fit an `int` is an `aolib::Error`.
 
 A packet with `x-json-only` (GP) has no FantaCode form: encoding it as FantaCode
 throws, and a FantaCode frame with its header decodes as an unknown header.

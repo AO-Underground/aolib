@@ -10,6 +10,7 @@ package aolib
 //   - booleans are "1"/"0"
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -120,6 +121,32 @@ func splitCaret(s string) (base, suffix string) {
 		return s[:i], s[i+1:]
 	}
 	return s, ""
+}
+
+// cutFirst splits s at the first sep; found tells whether there was one.
+func cutFirst(s, sep string) (before, after string, found bool) { return strings.Cut(s, sep) }
+
+// wireEnumOr maps a wire number to its enumerator. A number that names none
+// (or does not fit an int) reads as unknown; text that is no number is an error.
+func wireEnumOr[E any](table map[int]E, field, tok string, unknown E) (E, error) {
+	n, err := strconv.Atoi(tok)
+	if err != nil {
+		if ne, ok := err.(*strconv.NumError); ok && ne.Err == strconv.ErrRange {
+			return unknown, nil
+		}
+		var zero E
+		return zero, fmt.Errorf("aolib: %s: %q is not a number", field, tok)
+	}
+	if v, ok := table[n]; ok {
+		return v, nil
+	}
+	return unknown, nil
+}
+
+// shortPacket is the error for a FantaCode packet with fewer slots than its
+// spec allows (x-fanta-min-slots).
+func shortPacket(header string, min, got int) error {
+	return fmt.Errorf("aolib: %s needs at least %d fields, got %d", header, min, got)
 }
 
 // intsToStrs maps an int slice to its decimal string form.

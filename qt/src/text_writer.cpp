@@ -47,10 +47,18 @@ void TextWriter::string(const QString &value)
     appendText(value);
 }
 
-void TextWriter::string(const std::optional<QString> &value)
+void TextWriter::string(const std::optional<QString> &value, bool laterSet)
 {
     if (value)
         string(*value);
+    else if (laterSet)
+        string(QString());
+}
+
+void TextWriter::boolean(const std::optional<bool> &value)
+{
+    if (value)
+        boolean(*value);
 }
 
 void TextWriter::constant(QLatin1StringView value)

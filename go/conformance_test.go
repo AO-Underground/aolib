@@ -95,14 +95,19 @@ func checkConformanceFile(t *testing.T, file string) {
 // TestLenientDecoding checks malformed packets real servers send
 // (conformance/lenient.json): the fanta form must decode like the JSON form.
 func TestLenientDecoding(t *testing.T) {
-	path := filepath.Join("..", "conformance", "lenient.json")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Skipf("lenient vectors unavailable at %s (standalone checkout): %v", path, err)
-	}
+	// lenient-extended.json holds the rules only Go, C++ and Qt implement so far.
 	var vectors []conformanceVector
-	if err := json.Unmarshal(raw, &vectors); err != nil {
-		t.Fatalf("parse vectors: %v", err)
+	for _, file := range []string{"lenient.json", "lenient-extended.json"} {
+		path := filepath.Join("..", "conformance", file)
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Skipf("lenient vectors unavailable at %s (standalone checkout): %v", path, err)
+		}
+		var part []conformanceVector
+		if err := json.Unmarshal(raw, &part); err != nil {
+			t.Fatalf("parse vectors: %v", err)
+		}
+		vectors = append(vectors, part...)
 	}
 	for _, v := range vectors {
 		t.Run(v.ID, func(t *testing.T) {

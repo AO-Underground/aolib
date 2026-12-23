@@ -361,4 +361,7 @@ inline constexpr QLatin1StringView packetHeader<decryptor>{"decryptor"};
 template<>
 inline constexpr bool jsonOnly<GP> = true;
 
+template<>
+inline constexpr qsizetype minSlots<MSToClient> = 15;
+
 } // namespace ao2::detail

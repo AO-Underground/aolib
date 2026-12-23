@@ -83,7 +83,8 @@ EmoteModifier parse_emote_modifier(const std::string& raw, EmoteModifier fallbac
     if (raw.empty()) return fallback;
     std::string v = lower_s(trim(raw));
     try { return emote_modifier_from_string(v); } catch (const Error&) {}
-    if (is_wire_int(v)) { try { return emote_modifier_from_wire(std::stoi(v)); } catch (const Error&) {} }
+    int n = 0;
+    if (try_parse_wire_int(v, n)) { try { return emote_modifier_from_wire(n); } catch (const Error&) {} }
     return fallback;
 }
 
@@ -91,7 +92,8 @@ DeskModifier parse_desk_modifier(const std::string& raw, DeskModifier fallback) 
     if (raw.empty()) return fallback;
     std::string v = lower_s(trim(raw));
     try { return desk_modifier_from_string(v); } catch (const Error&) {}
-    if (is_wire_int(v)) { try { return desk_modifier_from_wire(std::stoi(v)); } catch (const Error&) {} }
+    int n = 0;
+    if (try_parse_wire_int(v, n)) { try { return desk_modifier_from_wire(n); } catch (const Error&) {} }
     return fallback;
 }
 

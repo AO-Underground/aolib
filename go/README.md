@@ -108,7 +108,12 @@ go run ./cmd/aolib-gen -meta ../spec -out .
 
 A position (`Side`) is any string; `SideDef` and the others are the known
 ones. A property that is neither required nor defaulted (`BN.Position`) is a
-pointer, nil when the packet leaves it out.
+pointer, nil when the packet leaves it out; MS uses this for `CustomShout` (the
+`4&name` of a custom shout), `BlipName` and `Slide`.
+
+An MS to the client with fewer than 15 fields is refused, and an unknown number
+in one of its enum fields reads as the value AO2-Client treats it as
+(`x-fanta-unknown` in the spec).
 
 ## Extending
 

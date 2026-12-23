@@ -38,6 +38,8 @@ private slots:
 
     void missingTrailingSlotsKeepTheDefaults();
     void blankNumbersWithADefaultKeepIt();
+    void unknownNumbersReadAsTheSpecSays();
+    void customShoutsAndBlipsRoundTrip();
     void specDefaultsOfTextFieldsApply();
     void escapedTextComesBack();
     void positionOnlyExistsWhenItIsSent();
@@ -78,11 +80,16 @@ void CodecTest::damagedFramesAreRefused_data()
     row("number is text", false, u"HP#1#abc#%"_s, u"HP"_s, u"not a number"_s);
     row("number is blank", false, u"HP#1##%"_s, u"HP"_s, u"not a number"_s);
     row("number is too big", false, u"HP#1#99999999999#%"_s, u"HP"_s, u"not a number"_s);
+    row("number does not fit an int", false, u"HP#1#99999999999999999999#%"_s, u"HP"_s, u"not a number"_s);
+    row("fallback field with text", false, u"MS#1##Phoenix#normal#Hi#def##0#2#0#0#0#x#0#0#%"_s, u"MS"_s, u"flip"_s);
+    row("shout with text", false, u"MS#1##Phoenix#normal#Hi#def##0#2#0#x&name#0#0#0#0#%"_s, u"MS"_s, u"shout_modifier"_s);
     row("number has a fraction", false, u"HP#1#1.5#%"_s, u"HP"_s, u"not a number"_s);
     row("number above its maximum", false, u"HP#1#11#%"_s, u"HP"_s, u"from 0 to 10"_s);
     row("number below its minimum", false, u"HP#1#-1#%"_s, u"HP"_s, u"from 0 to 10"_s);
     row("enum number is unknown", false, u"HP#3#5#%"_s, u"HP"_s, u"unknown value 3"_s);
     row("boolean is not 0 or 1", false, u"ST#theme#2#%"_s, u"ST"_s, u"expected 0 or 1"_s);
+    row("fewer fields than AO2-Client reads", false, u"MS#1##Phoenix#normal#Hi#def##0#2#0#0#0#0#%"_s, u"MS"_s,
+        u"at least 15 fields"_s);
     row("object number is blank", false, QString(msFrame).replace(u"#0&0#"_s, u"#5&#"_s), u"MS"_s, u"offset"_s);
     row("object has too much", false, QString(msFrame).replace(u"#0&0#"_s, u"#5&1&2#"_s), u"MS"_s, u"offset"_s);
     row("item number is text", false, u"CI#1#x&data#%"_s, u"CI"_s, u"entries"_s);
@@ -193,12 +200,14 @@ void CodecTest::unknownHeadersAreToldApart()
 
 void CodecTest::missingTrailingSlotsKeepTheDefaults()
 {
-    const auto result = readPacketToClient(u"MS#1##Phoenix#normal#Hi#%"_s);
+    const auto result = readPacketToClient(u"MS#1##Phoenix#normal#Hi#def##0#2#0#0#0#0#0#0#%"_s);
     QVERIFY2(result, qPrintable(reasonOf(result)));
     MSToClient expected;
     expected.character = u"Phoenix"_s;
     expected.emote = u"normal"_s;
     expected.message = u"Hi"_s;
+    expected.side = u"def"_s;
+    expected.char_id = 2;
     QVERIFY(as<MSToClient>(result) == expected);
 }
 
@@ -217,6 +226,53 @@ void CodecTest::blankNumbersWithADefaultKeepIt()
     const auto offset = readPacketToClient(QString(msFrame).replace(u"#0&0#"_s, u"##"_s));
     QVERIFY(offset);
     QCOMPARE(as<MSToClient>(offset).offset.x, 0);
+}
+
+void CodecTest::unknownNumbersReadAsTheSpecSays()
+{
+    const auto result = readPacketToClient(
+        u"MS#9##Phoenix#normal#Hi#def##9#2#0#8#0#7#0#12#Nick#-1###0&0#0&0#-4#0#0#0####0#||#%"_s);
+    QVERIFY2(result, qPrintable(reasonOf(result)));
+    const MSToClient &ms = as<MSToClient>(result);
+    QVERIFY(ms.desk_modifier == DeskModifier::shown);
+    QVERIFY(ms.emote_modifier == EmoteModifier::no_preanim);
+    QVERIFY(ms.shout_modifier == ShoutModifier::none);
+    QVERIFY(ms.flip == Flip::none);
+    QVERIFY(ms.text_color == TextColor::white);
+    QVERIFY(ms.paired_flip == Flip::none);
+
+    // The same frame to a field that has no fallback, and a number too big for an int, stay refused or fall back as written.
+    QVERIFY(!readPacketToClient(u"HP#9#5#%"_s));
+    const auto huge = readPacketToClient(u"MS#1##Phoenix#normal#Hi#def##0#2#0#99999999999999999999#0#0#0#0#%"_s);
+    QVERIFY(huge);
+    QVERIFY(as<MSToClient>(huge).shout_modifier == ShoutModifier::none);
+}
+
+void CodecTest::customShoutsAndBlipsRoundTrip()
+{
+    MSToServer packet;
+    packet.shout_modifier = ShoutModifier::custom;
+    packet.custom_shout = u"my & shout"_s;
+    packet.blip_name = u"male"_s;
+    packet.slide = true;
+    const auto text = writePacket(PacketToServer(packet), WireFormat::Text);
+    QVERIFY(text);
+    QVERIFY2(text->contains(u"#4&my <and> shout#"_s), qPrintable(*text));
+    QVERIFY(text->endsWith(u"#male#1#%"_s));
+    const auto back = readPacketToServer(*text);
+    QVERIFY(back);
+    QVERIFY(std::get<MSToServer>(*back).custom_shout == packet.custom_shout);
+    QVERIFY(std::get<MSToServer>(*back).slide == true);
+
+    // Unset blip name and slide leave the packet as it was before they existed.
+    packet.blip_name.reset();
+    packet.slide.reset();
+    const auto plain = writePacket(PacketToServer(packet), WireFormat::Json);
+    QVERIFY(plain);
+    QVERIFY(!plain->contains(u"blip_name"_s));
+    QVERIFY(!plain->contains(u"slide"_s));
+    packet.slide = false;
+    QVERIFY(writePacket(PacketToServer(packet), WireFormat::Text)->endsWith(u"##0#%"_s));
 }
 
 void CodecTest::specDefaultsOfTextFieldsApply()

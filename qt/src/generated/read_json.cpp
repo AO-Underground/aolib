@@ -348,6 +348,7 @@ static void readJson(JsonReader &in, MSToClient &packet)
     in.integer("char_id"_L1, packet.char_id, Need::Required);
     in.integer("sfx_delay"_L1, packet.sfx_delay, Need::Optional);
     in.enumeration("shout_modifier"_L1, packet.shout_modifier, Need::Optional);
+    in.string("custom_shout"_L1, packet.custom_shout);
     in.integer("evidence_id"_L1, packet.evidence_id, Need::Optional);
     in.enumeration("flip"_L1, packet.flip, Need::Optional);
     in.boolean("realization"_L1, packet.realization, Need::Optional);
@@ -368,6 +369,8 @@ static void readJson(JsonReader &in, MSToClient &packet)
     in.string("frames_sfx"_L1, packet.frames_sfx, Need::Optional);
     in.boolean("additive"_L1, packet.additive, Need::Optional);
     in.object("effect"_L1, packet.effect, Need::Optional);
+    in.string("blip_name"_L1, packet.blip_name);
+    in.boolean("slide"_L1, packet.slide);
 }
 
 static void readJson(JsonReader &in, MSToServer &packet)
@@ -383,6 +386,7 @@ static void readJson(JsonReader &in, MSToServer &packet)
     in.integer("char_id"_L1, packet.char_id, Need::Required);
     in.integer("sfx_delay"_L1, packet.sfx_delay, Need::Optional);
     in.enumeration("shout_modifier"_L1, packet.shout_modifier, Need::Optional);
+    in.string("custom_shout"_L1, packet.custom_shout);
     in.integer("evidence_id"_L1, packet.evidence_id, Need::Optional);
     in.enumeration("flip"_L1, packet.flip, Need::Optional);
     in.boolean("realization"_L1, packet.realization, Need::Optional);
@@ -399,6 +403,8 @@ static void readJson(JsonReader &in, MSToServer &packet)
     in.string("frames_sfx"_L1, packet.frames_sfx, Need::Optional);
     in.boolean("additive"_L1, packet.additive, Need::Optional);
     in.object("effect"_L1, packet.effect, Need::Optional);
+    in.string("blip_name"_L1, packet.blip_name);
+    in.boolean("slide"_L1, packet.slide);
 }
 
 static void readJson(JsonReader &in, MU &packet)

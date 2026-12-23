@@ -29,12 +29,19 @@ everywhere.
 
 ## Extended vectors
 
-`extended.json` has the same form as `vectors.json` and pins spec rules the Go
-and C++ bindings implement before the others: free-text positions
-(`x-known-values`) and optional properties (`BN` without a position).
+`extended.json` has the same form as `vectors.json` and pins spec rules the Go,
+C++ and Qt bindings implement before the others: free-text positions
+(`x-known-values`), optional properties (`BN` without a position, the MS blip
+name and slide) and the custom shout name (`4&name`).
 
 ## Lenient decoding
 
 `lenient.json` holds malformed packets real servers send (a missing trailing
 field, blank numbers). They can't round-trip, so each binding only checks that
 the fanta form decodes to the same packet as the JSON form.
+
+`lenient-extended.json` holds the same kind of vectors for rules only the Go, C++
+and Qt bindings implement before the others: an MS with an unknown number in an
+enum field (`x-fanta-unknown`) and the escaped or bare forms of a custom shout.
+A frame that an MS to the client is refused for (`x-fanta-min-slots`) cannot be a
+vector, so each binding tests that itself.

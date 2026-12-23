@@ -40,7 +40,7 @@ nlohmann::ordered_json ARUP::to_json_object() const {
     j["update_type"] = area_update_type_to_string(update_type);
     nlohmann::ordered_json a = nlohmann::ordered_json::array();
     for (const auto& v : update_data) {
-        if (update_type == AreaUpdateType::player_count) a.push_back(std::stoi(v));
+        if (update_type == AreaUpdateType::player_count) a.push_back(parse_wire_int(v, "update_data"));
         else a.push_back(v);
     }
     j["update_data"] = a;

@@ -125,6 +125,27 @@ jobs:
           cmake --build /tmp/aolib-consumer/build
           /tmp/aolib-consumer/build/smoke
 
+  qt:
+    name: aolib-qt
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.*
+      - name: configure
+        run: cmake -S qt -B build-qt -DCMAKE_BUILD_TYPE=Release -DAOLIB_QT_BUILD_TESTS=ON
+      - name: build
+        run: cmake --build build-qt
+      - name: test
+        run: ctest --test-dir build-qt --output-on-failure
+      - name: codegen matches spec
+        run: |
+          cmake -S cpp -B build-gen -DBUILD_TESTING=OFF
+          cmake --build build-gen --target aolib-gen
+          cd cpp && ../build-gen/aolib-gen -meta ../spec -out . -qt-out ../qt
+          git diff --exit-code || { echo "::error::generated Qt is out of date; run aolib-gen with -qt-out ../qt"; exit 1; }
+
   python:
     name: aolib-python (${{ matrix.python-version }})
     runs-on: ubuntu-24.04

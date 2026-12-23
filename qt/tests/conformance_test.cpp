@@ -72,7 +72,8 @@ void addRows(const QStringList &files)
     }
 }
 
-const QStringList allFiles{u"vectors.json"_s, u"extended.json"_s, u"lenient.json"_s};
+const QStringList lenientFiles{u"lenient.json"_s, u"lenient-extended.json"_s};
+const QStringList allFiles{u"vectors.json"_s, u"extended.json"_s, u"lenient.json"_s, u"lenient-extended.json"_s};
 const QStringList exactFiles{u"vectors.json"_s, u"extended.json"_s};
 
 Vector vectorFor(const QString &file, const QString &id)
@@ -104,7 +105,7 @@ private slots:
     void jsonOnlyPacketsHaveNoText_data() { addRows(exactFiles); }
     void jsonOnlyPacketsHaveNoText();
 
-    void lenientFramesMeanTheirJson_data() { addRows({u"lenient.json"_s}); }
+    void lenientFramesMeanTheirJson_data() { addRows(lenientFiles); }
     void lenientFramesMeanTheirJson();
 };
 

@@ -61,6 +61,14 @@ void JsonReader::string(QLatin1StringView key, std::optional<QString> &out)
         out = std::move(text);
 }
 
+void JsonReader::boolean(QLatin1StringView key, std::optional<bool> &out)
+{
+    bool value = false;
+    boolean(key, value, Need::Optional);
+    if (m_object.contains(key))
+        out = value;
+}
+
 void JsonReader::integer(QLatin1StringView key, int &out, Need need)
 {
     const std::optional<QJsonValue> json = find(key, need);

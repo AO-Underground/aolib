@@ -13,6 +13,9 @@ template<class Packet>
 inline constexpr QLatin1StringView packetHeader{};
 template<class Packet>
 inline constexpr bool jsonOnly = false;
+// The fewest slots a FantaCode packet may have, when the spec sets one.
+template<class Packet>
+inline constexpr qsizetype minSlots = 0;
 
 // The generated checks of values; a packet without any has none to run.
 template<class Packet>
@@ -23,6 +26,10 @@ void constrain(Status &, const Packet &)
 template<class Packet, class Variant>
 std::expected<Variant, QString> readTextAs(TextReader &in)
 {
+    if constexpr (minSlots<Packet> > 0) {
+        if (!in.hasSlots(minSlots<Packet>))
+            return std::unexpected(QLatin1StringView("needs at least ") + QString::number(minSlots<Packet>) + QLatin1StringView(" fields"));
+    }
     Packet packet;
     readText(in, packet);
     if (!in.failed())

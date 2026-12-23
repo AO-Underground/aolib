@@ -175,6 +175,9 @@ std::string wdec(const std::string& expr, const std::string& name, const ordered
     if (s.contains("$ref")) {
         if (const EnumInfo* e = enum_for(s, m)) {
             std::string sn = snake_case(e->name);
+            if (!e->wire_ints.empty() && s.contains("x-fanta-unknown"))
+                return "wire_enum_or(" + expr + ", " + cpp_string_literal(name) + ", " + sn + "_from_wire, " + e->name + "::" +
+                       s["x-fanta-unknown"].get<std::string>() + ")";
             if (!e->wire_ints.empty()) return sn + "_from_wire(parse_wire_int(" + expr + ", " + cpp_string_literal(name) + "))";
             if (e->open) return sn + "_from_string(unescape_fanta(" + expr + "))";
             return sn + "_from_string(" + expr + ")";
@@ -345,8 +348,19 @@ void emit_args_field(std::string& out, const PacketInfo& p, const PropInfo& prop
     const std::string& key = prop.key;
     const ordered_json& s = prop.schema;
     if (has_const(s)) { out += "    args.push_back(" + cpp_string_literal(s["const"].get<std::string>()) + ");\n"; return; }
-    if (prop.optional) { out += "    if (" + key + ") args.push_back(" + wenc("*" + key, s, m) + ");\n"; return; }
     if (s.value("x-fanta-suffix-of", "") != "") return;
+    if (prop.optional) {
+        // An unset slot is still written when a later optional slot is set.
+        std::string cond = key;
+        bool after = false;
+        for (const auto& other : p.props) {
+            if (other.key == key) { after = true; continue; }
+            if (after && other.optional && other.schema.value("x-fanta-suffix-of", "") == "") cond += " || " + other.key;
+        }
+        std::string value = cond == key ? wenc("*" + key, s, m) : "(" + key + " ? " + wenc("*" + key, s, m) + " : std::string())";
+        out += "    if (" + cond + ") args.push_back(" + value + ");\n";
+        return;
+    }
     if (json_type(s) == "array" && s.contains("x-fanta-separator")) {
         std::string sep = s["x-fanta-separator"].get<std::string>();
         out += "    {\n        std::string slot;\n        for (std::size_t i = 0; i < " + key + ".size(); ++i) {\n";
@@ -361,10 +375,18 @@ void emit_args_field(std::string& out, const PacketInfo& p, const PropInfo& prop
         return;
     }
     if (is_inline_object(s)) { out += "    args.push_back(" + key + ".wire_fields());\n"; return; }
+    if (const PropInfo* sfx = suffix_for(p.props, key); sfx && json_type(sfx->schema) == "string") {
+        std::string sep = sfx->schema.value("x-fanta-suffix-separator", "^");
+        out += "    {\n        auto tok = " + wenc(key, s, m) + ";\n";
+        out += "        if (" + key + " != " + default_expr(s, m) + " && " + sfx->key + " && !" + sfx->key + "->empty()) tok += " +
+               cpp_string_literal(sep) + " + escape_fanta(*" + sfx->key + ");\n";
+        out += "        args.push_back(tok);\n    }\n";
+        return;
+    }
     if (const PropInfo* sfx = suffix_for(p.props, key)) {
-        out += "    auto tok = " + wenc(key, s, m) + ";\n";
-        out += "    if (" + key + " != " + default_expr(s, m) + " && " + sfx->key + " != " + default_expr(sfx->schema, m) + ") tok += \"^\" + " + wenc(sfx->key, sfx->schema, m) + ";\n";
-        out += "    args.push_back(tok);\n";
+        out += "    {\n        auto tok = " + wenc(key, s, m) + ";\n";
+        out += "        if (" + key + " != " + default_expr(s, m) + " && " + sfx->key + " != " + default_expr(sfx->schema, m) + ") tok += \"^\" + " + wenc(sfx->key, sfx->schema, m) + ";\n";
+        out += "        args.push_back(tok);\n    }\n";
         return;
     }
     out += "    args.push_back(" + wenc(key, s, m) + ");\n";
@@ -391,6 +413,16 @@ void emit_parse_field(std::string& out, const PacketInfo& p, const PropInfo& pro
     }
     if (is_inline_object(s)) {
         out += "    if (cursor < body.size()) p." + key + " = " + inline_object_name(p.name, key) + "::parse_item(body[cursor]);\n    cursor++;\n";
+        return;
+    }
+    if (const PropInfo* sfx = suffix_for(p.props, key); sfx && json_type(sfx->schema) == "string") {
+        std::string sep = sfx->schema.value("x-fanta-suffix-separator", "^");
+        out += "    if (cursor < body.size()) {\n";
+        out += "        bool found = false;\n";
+        out += "        auto parts = split_first(unescape_fanta(body[cursor]), '" + sep + "', found);\n";
+        out += "        p." + key + " = " + wdec("parts.first", key, s, m) + ";\n";
+        out += "        if (found) p." + sfx->key + " = parts.second;\n";
+        out += "    }\n    cursor++;\n";
         return;
     }
     if (const PropInfo* sfx = suffix_for(p.props, key)) {
@@ -568,7 +600,12 @@ std::string emit_packets_cpp(const Model& m) {
 
         // parse
         if (p.x_fanta_codec.empty() && !p.x_json_only) {
-            out += p.name + " " + p.name + "::parse(const std::vector<std::string>& body) {\n    " + p.name + " p;\n    std::size_t cursor = 0;\n";
+            out += p.name + " " + p.name + "::parse(const std::vector<std::string>& body) {\n";
+            if (p.schema.contains("x-fanta-min-slots")) {
+                int min = p.schema["x-fanta-min-slots"].get<int>();
+                out += "    if (body.size() < " + std::to_string(min) + ") throw Error(\"" + p.header + ": needs at least " + std::to_string(min) + " fields\");\n";
+            }
+            out += "    " + p.name + " p;\n    std::size_t cursor = 0;\n";
             for (const auto& prop : p.props) emit_parse_field(out, p, prop, m);
             out += "    return p;\n}\n\n";
         }

@@ -25,10 +25,12 @@ public:
     [[nodiscard]] const QString &text() const { return m_text; }
 
     void string(const QString &value);
-    void string(const std::optional<QString> &value);
+    // An unset value writes nothing, or an empty slot when a later optional slot is set.
+    void string(const std::optional<QString> &value, bool laterSet = false);
     void constant(QLatin1StringView value);
     void integer(int value);
     void boolean(bool value);
+    void boolean(const std::optional<bool> &value);
 
     template<class E>
     void wireEnum(E value);
@@ -38,6 +40,11 @@ public:
 
     template<class T>
     void object(const T &value, const ObjectWire &wire, QLatin1StringView name);
+
+    // The enumerator's number, followed by the separator and the text when the text is set and not empty
+    // and the enumerator is not `baseDefault`.
+    template<class E>
+    void enumWithText(E base, const std::optional<QString> &text, QChar separator, E baseDefault);
 
     // The base number, followed by '^' and the suffix when both differ from their defaults.
     void numberWithSuffix(int base, int suffix, int baseDefault, int suffixDefault);
@@ -65,6 +72,16 @@ template<class E>
 void TextWriter::wireEnum(E value)
 {
     integer(enumWire(value));
+}
+
+template<class E>
+void TextWriter::enumWithText(E base, const std::optional<QString> &text, QChar separator, E baseDefault)
+{
+    integer(enumWire(base));
+    if (base == baseDefault || !text || text->isEmpty())
+        return;
+    m_text += separator;
+    appendEscaped(m_text, *text);
 }
 
 template<class T, std::size_t N>

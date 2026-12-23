@@ -53,6 +53,35 @@ void TextReader::boolean(bool &out, QLatin1StringView name)
     out = *slot == u"1";
 }
 
+void TextReader::boolean(std::optional<bool> &out, QLatin1StringView name)
+{
+    bool value = false;
+    const std::optional<QStringView> slot = take();
+    if (!slot)
+        return;
+    if (*slot != u"0" && *slot != u"1")
+        return failField(name, QLatin1StringView("expected 0 or 1, got '") + *slot + QLatin1Char('\''));
+    value = *slot == u"1";
+    out = value;
+}
+
+bool TextReader::hasSlots(qsizetype count) const
+{
+    if (count <= 0)
+        return true;
+    if (!m_more)
+        return false;
+    // The slots are the separators plus one.
+    qsizetype from = 0;
+    for (qsizetype seen = 1; seen < count; ++seen) {
+        const qsizetype at = m_text.indexOf(m_separator, from);
+        if (at < 0)
+            return false;
+        from = at + 1;
+    }
+    return true;
+}
+
 void TextReader::numberWithSuffix(int &base, int &suffix, int suffixDefault, QLatin1StringView baseName,
                                   QLatin1StringView suffixName)
 {

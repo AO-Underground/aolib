@@ -348,6 +348,7 @@ static void writeJson(JsonWriter &out, const MSToClient &packet)
     out.field("char_id"_L1, packet.char_id);
     out.field("sfx_delay"_L1, packet.sfx_delay);
     out.field("shout_modifier"_L1, packet.shout_modifier);
+    out.field("custom_shout"_L1, packet.custom_shout);
     out.field("evidence_id"_L1, packet.evidence_id);
     out.field("flip"_L1, packet.flip);
     out.field("realization"_L1, packet.realization);
@@ -368,6 +369,8 @@ static void writeJson(JsonWriter &out, const MSToClient &packet)
     out.field("frames_sfx"_L1, packet.frames_sfx);
     out.field("additive"_L1, packet.additive);
     out.field("effect"_L1, packet.effect);
+    out.field("blip_name"_L1, packet.blip_name);
+    out.field("slide"_L1, packet.slide);
 }
 
 static void writeJson(JsonWriter &out, const MSToServer &packet)
@@ -383,6 +386,7 @@ static void writeJson(JsonWriter &out, const MSToServer &packet)
     out.field("char_id"_L1, packet.char_id);
     out.field("sfx_delay"_L1, packet.sfx_delay);
     out.field("shout_modifier"_L1, packet.shout_modifier);
+    out.field("custom_shout"_L1, packet.custom_shout);
     out.field("evidence_id"_L1, packet.evidence_id);
     out.field("flip"_L1, packet.flip);
     out.field("realization"_L1, packet.realization);
@@ -399,6 +403,8 @@ static void writeJson(JsonWriter &out, const MSToServer &packet)
     out.field("frames_sfx"_L1, packet.frames_sfx);
     out.field("additive"_L1, packet.additive);
     out.field("effect"_L1, packet.effect);
+    out.field("blip_name"_L1, packet.blip_name);
+    out.field("slide"_L1, packet.slide);
 }
 
 static void writeJson(JsonWriter &out, const MU &packet)

@@ -312,28 +312,28 @@ static void readText(TextReader &in, MEXToServer &packet)
 
 static void readText(TextReader &in, MSToClient &packet)
 {
-    in.wireEnum(packet.desk_modifier, "desk_modifier"_L1);
+    in.wireEnum(packet.desk_modifier, "desk_modifier"_L1, DeskModifier::shown);
     in.string(packet.preanim);
     in.string(packet.character);
     in.string(packet.emote);
     in.string(packet.message);
     in.string(packet.side);
     in.string(packet.sfx_name);
-    in.wireEnum(packet.emote_modifier, "emote_modifier"_L1);
+    in.wireEnum(packet.emote_modifier, "emote_modifier"_L1, EmoteModifier::no_preanim);
     in.integer(packet.char_id, "char_id"_L1);
     in.integerOrDefault(packet.sfx_delay, "sfx_delay"_L1);
-    in.wireEnum(packet.shout_modifier, "shout_modifier"_L1);
+    in.enumWithText(packet.shout_modifier, packet.custom_shout, u'&', "shout_modifier"_L1, ShoutModifier::none);
     in.integerOrDefault(packet.evidence_id, "evidence_id"_L1);
-    in.wireEnum(packet.flip, "flip"_L1);
+    in.wireEnum(packet.flip, "flip"_L1, Flip::none);
     in.boolean(packet.realization, "realization"_L1);
-    in.wireEnum(packet.text_color, "text_color"_L1);
+    in.wireEnum(packet.text_color, "text_color"_L1, TextColor::white);
     in.string(packet.showname);
     in.numberWithSuffix(packet.paired_charid, packet.paired_order, 0, "paired_charid"_L1, "paired_order"_L1);
     in.string(packet.paired_name);
     in.string(packet.paired_emote);
     in.object(packet.offset, offsetWire, "offset"_L1);
     in.object(packet.paired_offset, offsetWire, "paired_offset"_L1);
-    in.wireEnum(packet.paired_flip, "paired_flip"_L1);
+    in.wireEnum(packet.paired_flip, "paired_flip"_L1, Flip::none);
     in.boolean(packet.noninterrupting_preanim, "noninterrupting_preanim"_L1);
     in.boolean(packet.sfx_looping, "sfx_looping"_L1);
     in.boolean(packet.screenshake, "screenshake"_L1);
@@ -342,6 +342,8 @@ static void readText(TextReader &in, MSToClient &packet)
     in.string(packet.frames_sfx);
     in.boolean(packet.additive, "additive"_L1);
     in.object(packet.effect, effectWire, "effect"_L1);
+    in.string(packet.blip_name);
+    in.boolean(packet.slide, "slide"_L1);
 }
 
 static void readText(TextReader &in, MSToServer &packet)
@@ -356,7 +358,7 @@ static void readText(TextReader &in, MSToServer &packet)
     in.wireEnum(packet.emote_modifier, "emote_modifier"_L1);
     in.integer(packet.char_id, "char_id"_L1);
     in.integerOrDefault(packet.sfx_delay, "sfx_delay"_L1);
-    in.wireEnum(packet.shout_modifier, "shout_modifier"_L1);
+    in.enumWithText(packet.shout_modifier, packet.custom_shout, u'&', "shout_modifier"_L1);
     in.integerOrDefault(packet.evidence_id, "evidence_id"_L1);
     in.wireEnum(packet.flip, "flip"_L1);
     in.boolean(packet.realization, "realization"_L1);
@@ -372,6 +374,8 @@ static void readText(TextReader &in, MSToServer &packet)
     in.string(packet.frames_sfx);
     in.boolean(packet.additive, "additive"_L1);
     in.object(packet.effect, effectWire, "effect"_L1);
+    in.string(packet.blip_name);
+    in.boolean(packet.slide, "slide"_L1);
 }
 
 static void readText(TextReader &in, MU &packet)

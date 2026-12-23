@@ -18,6 +18,7 @@ them from `spec/`, so the schema is the one place the protocol changes.
 | Rust | `cargo add aolib` | [crates.io](https://crates.io/crates/aolib) · [docs.rs](https://docs.rs/aolib) | [`rust/`](rust/README.md) |
 | Python | `pip install aolib` | [PyPI](https://pypi.org/project/aolib/) | [`python/`](python/README.md) |
 | C++ | CMake (`FetchContent`, `find_package`) | source only | [`cpp/`](cpp/README.md) |
+| C++ with Qt | CMake (`add_subdirectory`, `find_package`) | source only | [`qt/`](qt/README.md) |
 
 ## Layout
 

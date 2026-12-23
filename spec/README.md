@@ -205,10 +205,39 @@ its own meaning (an empty string stays empty), and an empty number without a
 A property that is neither in `required` nor has a `default` is optional: it
 can be absent, which is different from empty. A decoder leaves it unset
 (JSON key missing, or FantaCode slot missing from the end of the packet) and an
-encoder omits it when unset, so an optional property must be the last in the
-packet. Currently only `BN` `position`: AO2-Client redraws the scene when the
+encoder omits it when unset, so an optional property must come after every
+other property that takes a slot. When several optional properties follow each
+other, the FantaCode encoder writes slots up to the last one that is set; an
+unset one before it is written as an empty slot, which decodes as set and
+empty. Currently `BN` `position`: AO2-Client redraws the scene when the
 position is present, even empty, and only changes the background when it is
-absent.
+absent; and `MS` `blip_name` and `slide`, which AO2-Client sends and reads only
+on servers with custom blips. A suffix property (see `x-fanta-suffix-of`) takes
+no slot, so it may be optional anywhere in the packet.
+
+### `x-fanta-min-slots: integer`
+
+On a packet schema. A FantaCode frame with fewer slots than this is refused (a
+damaged packet), instead of reading the missing ones as their defaults. Set on
+`MSToClient` (15): AO2-Client ignores an MS with fewer fields (`MS_MINIMUM`). A
+slot is what is between two `#`, and a trailing `#%` closes the last one. JSON
+frames are checked by `required` only.
+
+### `x-fanta-unknown: string`
+
+On a property that `$ref`s an enum with `x-wire-ints`. When decoding FantaCode, a
+slot that is an integer no `x-wire-ints` entry names reads as this enumerator
+instead of failing the packet; a slot that is not an integer is still an error.
+Encoding stays strict, and JSON is not affected. Each value follows what
+AO2-Client does with a number it does not know, in `MSToClient`:
+
+| field | unknown number reads as | AO2-Client |
+|---|---|---|
+| `desk_modifier` | `shown` | any nonzero value shows the desk (`set_scene(bool)`) |
+| `emote_modifier` | `no_preanim` | unknown values reset to `IDLE` (`handle_emote_mod`) |
+| `shout_modifier` | `none` | only 1 to 4 start a shout (`handle_objection`) |
+| `flip`, `paired_flip` | `none` | only 1 flips (`== 1`) |
+| `text_color` | `white` | indexes past its colour list out of bounds, so no behaviour to follow; `white` is the default colour |
 
 ### `x-json-only: true`
 
@@ -227,21 +256,32 @@ the way in but no longer does on the way out. Currently set on
 
 ### `x-fanta-suffix-of: string`
 
-On a numeric field (`integer`/`number`, or a string enum carrying
-`x-wire-ints`). Marks the field as a trailing `^`-joined suffix packed
-onto the named sibling slot, so it consumes no wire slot of its own. On
-encode the suffix is appended to the named slot only when the field's
-value differs from its schema `default` and the named base slot differs
-from its own `default` (an unpaired `paired_charid` of `-1` stays the
-bare sentinel). On decode the named slot is split on `^`: the first token
-is the base slot's value and a trailing token maps back to the field's
-type; a missing or unknown suffix is the `default`. Currently set on MS
-`paired_order` (an integer z-offset), suffixed onto `paired_charid` — the
-`^` slot only round-trips `0`/`1`, so richer group ordering is JSON-only.
+On a field that takes no slot of its own: it is packed onto the named sibling
+slot after a separator (`^`, or the `x-fanta-suffix-separator` value). The field
+is a number (`integer`/`number`, or a string enum carrying `x-wire-ints`) or a
+`string`. On decode the named slot is first unescaped, then split at the first
+separator: the first token is the base slot's value and the rest maps back to the
+field's type. A missing suffix is the field's `default`, or unset when it has
+none (an optional property). On encode the suffix is appended to the named slot
+only when the field's value differs from its schema `default` (or is set and not
+empty, when it has none) and the named base slot differs from its own `default`
+(an unpaired `paired_charid` of `-1` stays the bare sentinel). The text of a
+string suffix is escaped like any string.
+
+Currently set on MS `paired_order` (an integer z-offset), suffixed onto
+`paired_charid` — the `^` slot only round-trips `0`/`1`, so richer group ordering
+is JSON-only — and on MS `custom_shout`, suffixed onto `shout_modifier` after `&`
+as AO2-Client does (`4&name`).
 
 For example, `paired_charid: 4` + `paired_order: 1` encodes the
 `paired_charid` slot as `4^1`; `paired_order: 0` (or an unpaired `-1`) stays
-the bare `4` / `-1`.
+the bare `4` / `-1`. `shout_modifier: custom` + `custom_shout: "holdit"`
+encodes `4&holdit`.
+
+### `x-fanta-suffix-separator: string`
+
+On a field with `x-fanta-suffix-of`. The separator between the base slot and the
+suffix; `^` when absent.
 
 ## Player mark
 

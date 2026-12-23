@@ -78,6 +78,17 @@ func (o *ojson) str(key string) string {
 	return ""
 }
 
+func (o *ojson) num(key string) int {
+	if o.kind == 'o' {
+		if v, ok := o.vals[key]; ok && v.kind == 's' {
+			if n, ok := v.scalar.(float64); ok {
+				return int(n)
+			}
+		}
+	}
+	return 0
+}
+
 func (o *ojson) has(key string) bool { return o.kind == 'o' && o.vals[key] != nil }
 
 func (o *ojson) strSlice(key string) []string {
@@ -135,6 +146,9 @@ type Schema struct {
 	IsObject          bool
 	XFantaUnescapeAmp bool
 	XFantaSuffixOf    string
+	XFantaSuffixSep   string
+	XFantaUnknown     string
+	XFantaMinSlots    int
 	XFantaSeparator   string
 	XJSONOnly         bool
 	Ref               string
@@ -170,6 +184,9 @@ func schemaFromJSON(name string, o *ojson) *Schema {
 	s.XWireBits = o.intSlice("x-wire-bits")
 	s.XFantaUnescapeAmp = o.has("x-fanta-unescape-amp")
 	s.XFantaSuffixOf = o.str("x-fanta-suffix-of")
+	s.XFantaSuffixSep = o.str("x-fanta-suffix-separator")
+	s.XFantaUnknown = o.str("x-fanta-unknown")
+	s.XFantaMinSlots = o.num("x-fanta-min-slots")
 	s.XFantaSeparator = o.str("x-fanta-separator")
 	s.XJSONOnly = o.has("x-json-only")
 	s.TypeStr = o.str("type")
@@ -531,6 +548,19 @@ func decodeValue(p *Prop, tok string, enumNames, typeNames map[string]*Schema) s
 	}
 }
 
+// decodeEnumStmt assigns an enum property from the wire token tok. A property
+// with x-fanta-unknown reads an unknown number as that enumerator; any other
+// unknown number leaves the zero value for validation to refuse.
+func decodeEnumStmt(p *Prop, tok string, enumNames, typeNames map[string]*Schema, indent string) string {
+	e, ok := enumFor(p, enumNames)
+	if !ok || len(e.XWireInts) == 0 || p.Schema.XFantaUnknown == "" {
+		return indent + decodeStmtTok(p, tok, enumNames, typeNames) + "\n"
+	}
+	field := pascalCase(p.Name)
+	return fmt.Sprintf("%[1]sv, err := wireEnumOr(%[2]sFromWire, %[3]q, %[4]s, %[5]s(%[6]q))\n%[1]sif err != nil {\n%[1]s\treturn nil, err\n%[1]s}\n%[1]sp.%[7]s = v\n",
+		indent, lowerFirst(e.Name), p.Name, tok, e.Name, p.Schema.XFantaUnknown, field)
+}
+
 // isOptional reports whether a property is neither required nor defaulted, so
 // the packet can leave it absent; it is a pointer in Go.
 func isOptional(s *Schema, p *Prop) bool {
@@ -824,10 +854,21 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 				fmt.Fprintf(&b, "\targs = append(args, p.%s.wireFields())\n", pascalCase(p.Name))
 				continue
 			}
+			if sfx, ok := suffixFor(s.Properties, p.Name); ok && sfx.Schema.TypeStr == "string" {
+				sep := sfx.Schema.XFantaSuffixSep
+				if sep == "" {
+					sep = "^"
+				}
+				fmt.Fprintf(&b, "\t{\n\ttok := %s\n", encodeExpr(&p, enumNames, typeNames))
+				fmt.Fprintf(&b, "\tif p.%s != %s && p.%s != nil && *p.%s != \"\" {\n\t\ttok += %q + escapeFanta(*p.%s)\n\t}\n",
+					pascalCase(p.Name), suffixDefaultLiteral(&p, enumNames), pascalCase(sfx.Name), pascalCase(sfx.Name), sep, pascalCase(sfx.Name))
+				fmt.Fprintf(&b, "\targs = append(args, tok)\n\t}\n")
+				continue
+			}
 			if sfx, ok := suffixFor(s.Properties, p.Name); ok {
 				baseF := pascalCase(p.Name)
 				sfxF := pascalCase(sfx.Name)
-				fmt.Fprintf(&b, "\ttok := %s\n", encodeExpr(&p, enumNames, typeNames))
+				fmt.Fprintf(&b, "\t{\n\ttok := %s\n", encodeExpr(&p, enumNames, typeNames))
 				fmt.Fprintf(&b, "\tif p.%s != %s && p.%s != %s {\n", baseF, defaultGoLiteral(&p), sfxF, suffixDefaultLiteral(sfx, enumNames))
 				if e, ok := enumFor(sfx, enumNames); ok && len(e.XWireInts) > 0 {
 					fmt.Fprintf(&b, "\t\ttok += \"^\" + itoa(%sToWire[p.%s])\n", lowerFirst(e.Name), sfxF)
@@ -835,12 +876,31 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 					fmt.Fprintf(&b, "\t\ttok += \"^\" + itoa(p.%s)\n", sfxF)
 				}
 				fmt.Fprintf(&b, "\t}\n")
-				fmt.Fprintf(&b, "\targs = append(args, tok)\n")
+				fmt.Fprintf(&b, "\targs = append(args, tok)\n\t}\n")
 				continue
 			}
 
 			if isOptional(s, &p) {
-				fmt.Fprintf(&b, "\tif p.%s != nil {\n\t\targs = append(args, %s)\n\t}\n", pascalCase(p.Name), encodeValue("*p."+pascalCase(p.Name), &p, enumNames, typeNames))
+				// An unset slot is still written when a later optional slot is set.
+				cond := "p." + pascalCase(p.Name) + " != nil"
+				later := false
+				after := false
+				for _, q := range s.Properties {
+					if q.Name == p.Name {
+						after = true
+						continue
+					}
+					if after && isOptional(s, &q) && q.Schema.XFantaSuffixOf == "" {
+						cond += " || p." + pascalCase(q.Name) + " != nil"
+						later = true
+					}
+				}
+				if !later {
+					fmt.Fprintf(&b, "\tif %s {\n\t\targs = append(args, %s)\n\t}\n", cond, encodeValue("*p."+pascalCase(p.Name), &p, enumNames, typeNames))
+					continue
+				}
+				fmt.Fprintf(&b, "\tif %s {\n\t\tslot := \"\"\n\t\tif p.%s != nil {\n\t\t\tslot = %s\n\t\t}\n\t\targs = append(args, slot)\n\t}\n",
+					cond, pascalCase(p.Name), encodeValue("*p."+pascalCase(p.Name), &p, enumNames, typeNames))
 				continue
 			}
 			fmt.Fprintf(&b, "\targs = append(args, %s)\n", encodeExpr(&p, enumNames, typeNames))
@@ -855,6 +915,9 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 		}
 		fmt.Fprintf(&b, "func Parse%s(body []string) (*%s, error) {\n", s.Name, s.Name)
 		fmt.Fprintf(&b, "\tp := &%s{}\n", s.Name)
+		if s.XFantaMinSlots > 0 {
+			fmt.Fprintf(&b, "\tif len(body) < %d {\n\t\treturn nil, shortPacket(%q, %d, len(body))\n\t}\n", s.XFantaMinSlots, s.Header, s.XFantaMinSlots)
+		}
 		if needsGet {
 			b.WriteString("\tget := func(i int) string { if i < len(body) { return body[i] }; return \"\" }\n")
 		}
@@ -904,6 +967,17 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 				fmt.Fprintf(&b, "\tp.%s = parse%s%s(get(cursor))\n\tcursor++\n", pascalCase(p.Name), s.Name, pascalCase(p.Name))
 				continue
 			}
+			if sfx, ok := suffixFor(s.Properties, p.Name); ok && sfx.Schema.TypeStr == "string" {
+				sep := sfx.Schema.XFantaSuffixSep
+				if sep == "" {
+					sep = "^"
+				}
+				fmt.Fprintf(&b, "\tif cursor < len(body) {\n\t\tbase, text, found := cutFirst(unescapeFanta(get(cursor)), %q)\n", sep)
+				fmt.Fprintf(&b, "%s", decodeEnumStmt(&p, "base", enumNames, typeNames, "\t\t"))
+				fmt.Fprintf(&b, "\t\tif found {\n\t\t\tp.%s = &text\n\t\t}\n\t} else {\n\t\tp.%s = %s\n\t}\n\tcursor++\n",
+					pascalCase(sfx.Name), pascalCase(p.Name), defaultGoLiteral(&p))
+				continue
+			}
 			if sfx, ok := suffixFor(s.Properties, p.Name); ok {
 				baseF := pascalCase(p.Name)
 				sfxF := pascalCase(sfx.Name)
@@ -925,7 +999,15 @@ func emitPackets(packets []*Schema, enumNames, typeNames map[string]*Schema) str
 				if t := p.Schema.TypeStr; t == "number" || t == "integer" {
 					present += " && get(cursor) != \"\""
 				}
+				if p.Schema.XFantaUnknown != "" {
+					fmt.Fprintf(&b, "\tif %s {\n%s\t} else {\n\t\tp.%s = %s\n\t}\n\tcursor++\n", present, decodeEnumStmt(&p, "get(cursor)", enumNames, typeNames, "\t\t"), pascalCase(p.Name), lit)
+					continue
+				}
 				fmt.Fprintf(&b, "\tif %s {\n\t\t%s\n\t} else {\n\t\tp.%s = %s\n\t}\n\tcursor++\n", present, decodeStmt(&p, enumNames, typeNames), pascalCase(p.Name), lit)
+				continue
+			}
+			if p.Schema.XFantaUnknown != "" {
+				fmt.Fprintf(&b, "\tif cursor < len(body) {\n%s\t} else {\n\t\tp.%s = %s\n\t}\n\tcursor++\n", decodeEnumStmt(&p, "get(cursor)", enumNames, typeNames, "\t\t"), pascalCase(p.Name), jsonDefaultLiteral(&p, enumNames))
 				continue
 			}
 			fmt.Fprintf(&b, "\t%s\n\tcursor++\n", decodeStmt(&p, enumNames, typeNames))

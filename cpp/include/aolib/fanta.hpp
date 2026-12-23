@@ -4,6 +4,8 @@
 #include <utility>
 #include <vector>
 
+#include "aolib/error.hpp"
+
 namespace aolib {
 
 // Escape the chat-format metacharacters on encode.
@@ -25,6 +27,27 @@ bool parse_wire_bool(const std::string& token, const std::string& name);
 
 // True when s is an optional-sign decimal integer.
 bool is_wire_int(const std::string& s);
+
+// Parse an integer token; false when it is not a decimal integer or does not fit an int.
+bool try_parse_wire_int(const std::string& token, int& value);
+
+// A number that names no enumerator reads as `unknown`; a token that is no number still throws.
+template <class E, class FromWire>
+E wire_enum_or(const std::string& token, const std::string& name, FromWire from_wire, E unknown) {
+    int n = 0;
+    if (!try_parse_wire_int(token, n)) {
+        if (!is_wire_int(token)) parse_wire_int(token, name);  // throws
+        return unknown;
+    }
+    try {
+        return from_wire(n);
+    } catch (const Error&) {
+        return unknown;
+    }
+}
+
+// Split at the first `sep`; `found` tells whether there was one.
+std::pair<std::string, std::string> split_first(const std::string& s, char sep, bool& found);
 
 // Split an object slot into at most n subfields on '&'. Escaped ampersands
 // survive as "<and>" and are not separators.

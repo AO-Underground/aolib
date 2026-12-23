@@ -1950,6 +1950,7 @@ type MSToClient struct {
 	CharID                 int            `json:"char_id"`
 	SfxDelay               int            `json:"sfx_delay"`
 	ShoutModifier          ShoutModifier  `json:"shout_modifier"`
+	CustomShout            *string        `json:"custom_shout,omitempty"`
 	EvidenceID             int            `json:"evidence_id"`
 	Flip                   Flip           `json:"flip"`
 	Realization            bool           `json:"realization"`
@@ -1970,13 +1971,15 @@ type MSToClient struct {
 	FramesSfx              string         `json:"frames_sfx"`
 	Additive               bool           `json:"additive"`
 	Effect                 Effect         `json:"effect"`
+	BlipName               *string        `json:"blip_name,omitempty"`
+	Slide                  *bool          `json:"slide,omitempty"`
 	Extras                 map[string]any `json:"-"`
 }
 
 func (p *MSToClient) Header() string { return "MS" }
 
 func (p *MSToClient) jsonOrder() []string {
-	return []string{"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "paired_name", "paired_emote", "offset", "paired_offset", "paired_flip", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect"}
+	return []string{"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "custom_shout", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "paired_name", "paired_emote", "offset", "paired_offset", "paired_flip", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect", "blip_name", "slide"}
 }
 
 func (p *MSToClient) extras() *map[string]any { return &p.Extras }
@@ -2035,17 +2038,25 @@ func (p *MSToClient) Args() []string {
 	args = append(args, itoa(emoteModifierToWire[p.EmoteModifier]))
 	args = append(args, itoa(p.CharID))
 	args = append(args, itoa(p.SfxDelay))
-	args = append(args, itoa(shoutModifierToWire[p.ShoutModifier]))
+	{
+		tok := itoa(shoutModifierToWire[p.ShoutModifier])
+		if p.ShoutModifier != ShoutModifier("none") && p.CustomShout != nil && *p.CustomShout != "" {
+			tok += "&" + escapeFanta(*p.CustomShout)
+		}
+		args = append(args, tok)
+	}
 	args = append(args, itoa(p.EvidenceID))
 	args = append(args, itoa(flipToWire[p.Flip]))
 	args = append(args, boolToWire(p.Realization))
 	args = append(args, itoa(textColorToWire[p.TextColor]))
 	args = append(args, escapeFanta(p.Showname))
-	tok := itoa(p.PairedCharID)
-	if p.PairedCharID != -1 && p.PairedOrder != 0 {
-		tok += "^" + itoa(p.PairedOrder)
+	{
+		tok := itoa(p.PairedCharID)
+		if p.PairedCharID != -1 && p.PairedOrder != 0 {
+			tok += "^" + itoa(p.PairedOrder)
+		}
+		args = append(args, tok)
 	}
-	args = append(args, tok)
 	args = append(args, escapeFanta(p.PairedName))
 	args = append(args, escapeFanta(p.PairedEmote))
 	args = append(args, offsetToWire(p.Offset))
@@ -2059,11 +2070,24 @@ func (p *MSToClient) Args() []string {
 	args = append(args, escapeFanta(p.FramesSfx))
 	args = append(args, boolToWire(p.Additive))
 	args = append(args, effectToWire(p.Effect))
+	if p.BlipName != nil || p.Slide != nil {
+		slot := ""
+		if p.BlipName != nil {
+			slot = escapeFanta(*p.BlipName)
+		}
+		args = append(args, slot)
+	}
+	if p.Slide != nil {
+		args = append(args, boolToWire(*p.Slide))
+	}
 	return args
 }
 
 func ParseMSToClient(body []string) (*MSToClient, error) {
 	p := &MSToClient{}
+	if len(body) < 15 {
+		return nil, shortPacket("MS", 15, len(body))
+	}
 	get := func(i int) string {
 		if i < len(body) {
 			return body[i]
@@ -2072,7 +2096,11 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	}
 	cursor := 0
 	if cursor < len(body) {
-		p.DeskModifier = deskModifierFromWire[atoiOrZero(get(cursor))]
+		v, err := wireEnumOr(deskModifierFromWire, "desk_modifier", get(cursor), DeskModifier("shown"))
+		if err != nil {
+			return nil, err
+		}
+		p.DeskModifier = v
 	} else {
 		p.DeskModifier = DeskModifier("shown")
 	}
@@ -2089,21 +2117,57 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	cursor++
 	p.SfxName = unescapeFanta(get(cursor))
 	cursor++
-	p.EmoteModifier = emoteModifierFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		v, err := wireEnumOr(emoteModifierFromWire, "emote_modifier", get(cursor), EmoteModifier("no_preanim"))
+		if err != nil {
+			return nil, err
+		}
+		p.EmoteModifier = v
+	} else {
+		p.EmoteModifier = EmoteModifier("no_preanim")
+	}
 	cursor++
 	p.CharID = atoiOrZero(get(cursor))
 	cursor++
 	p.SfxDelay = atoiOrZero(get(cursor))
 	cursor++
-	p.ShoutModifier = shoutModifierFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		base, text, found := cutFirst(unescapeFanta(get(cursor)), "&")
+		v, err := wireEnumOr(shoutModifierFromWire, "shout_modifier", base, ShoutModifier("none"))
+		if err != nil {
+			return nil, err
+		}
+		p.ShoutModifier = v
+		if found {
+			p.CustomShout = &text
+		}
+	} else {
+		p.ShoutModifier = "none"
+	}
 	cursor++
 	p.EvidenceID = atoiOrZero(get(cursor))
 	cursor++
-	p.Flip = flipFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		v, err := wireEnumOr(flipFromWire, "flip", get(cursor), Flip("none"))
+		if err != nil {
+			return nil, err
+		}
+		p.Flip = v
+	} else {
+		p.Flip = Flip("none")
+	}
 	cursor++
 	p.Realization = wireToBool(get(cursor))
 	cursor++
-	p.TextColor = textColorFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		v, err := wireEnumOr(textColorFromWire, "text_color", get(cursor), TextColor("white"))
+		if err != nil {
+			return nil, err
+		}
+		p.TextColor = v
+	} else {
+		p.TextColor = TextColor("white")
+	}
 	cursor++
 	p.Showname = unescapeFanta(get(cursor))
 	cursor++
@@ -2124,7 +2188,15 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	cursor++
 	p.PairedOffset = offsetFromWire(get(cursor))
 	cursor++
-	p.PairedFlip = flipFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		v, err := wireEnumOr(flipFromWire, "paired_flip", get(cursor), Flip("none"))
+		if err != nil {
+			return nil, err
+		}
+		p.PairedFlip = v
+	} else {
+		p.PairedFlip = Flip("none")
+	}
 	cursor++
 	p.NoninterruptingPreanim = wireToBool(get(cursor))
 	cursor++
@@ -2142,6 +2214,16 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	cursor++
 	p.Effect = effectFromWire(get(cursor))
 	cursor++
+	if cursor < len(body) {
+		v := unescapeFanta(get(cursor))
+		p.BlipName = &v
+	}
+	cursor++
+	if cursor < len(body) {
+		v := wireToBool(get(cursor))
+		p.Slide = &v
+	}
+	cursor++
 	return p, nil
 }
 
@@ -2158,6 +2240,7 @@ type MSToServer struct {
 	CharID                 int            `json:"char_id"`
 	SfxDelay               int            `json:"sfx_delay"`
 	ShoutModifier          ShoutModifier  `json:"shout_modifier"`
+	CustomShout            *string        `json:"custom_shout,omitempty"`
 	EvidenceID             int            `json:"evidence_id"`
 	Flip                   Flip           `json:"flip"`
 	Realization            bool           `json:"realization"`
@@ -2174,13 +2257,15 @@ type MSToServer struct {
 	FramesSfx              string         `json:"frames_sfx"`
 	Additive               bool           `json:"additive"`
 	Effect                 Effect         `json:"effect"`
+	BlipName               *string        `json:"blip_name,omitempty"`
+	Slide                  *bool          `json:"slide,omitempty"`
 	Extras                 map[string]any `json:"-"`
 }
 
 func (p *MSToServer) Header() string { return "MS" }
 
 func (p *MSToServer) jsonOrder() []string {
-	return []string{"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "offset", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect"}
+	return []string{"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "custom_shout", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "offset", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect", "blip_name", "slide"}
 }
 
 func (p *MSToServer) extras() *map[string]any { return &p.Extras }
@@ -2239,17 +2324,25 @@ func (p *MSToServer) Args() []string {
 	args = append(args, itoa(emoteModifierToWire[p.EmoteModifier]))
 	args = append(args, itoa(p.CharID))
 	args = append(args, itoa(p.SfxDelay))
-	args = append(args, itoa(shoutModifierToWire[p.ShoutModifier]))
+	{
+		tok := itoa(shoutModifierToWire[p.ShoutModifier])
+		if p.ShoutModifier != ShoutModifier("none") && p.CustomShout != nil && *p.CustomShout != "" {
+			tok += "&" + escapeFanta(*p.CustomShout)
+		}
+		args = append(args, tok)
+	}
 	args = append(args, itoa(p.EvidenceID))
 	args = append(args, itoa(flipToWire[p.Flip]))
 	args = append(args, boolToWire(p.Realization))
 	args = append(args, itoa(textColorToWire[p.TextColor]))
 	args = append(args, escapeFanta(p.Showname))
-	tok := itoa(p.PairedCharID)
-	if p.PairedCharID != -1 && p.PairedOrder != 0 {
-		tok += "^" + itoa(p.PairedOrder)
+	{
+		tok := itoa(p.PairedCharID)
+		if p.PairedCharID != -1 && p.PairedOrder != 0 {
+			tok += "^" + itoa(p.PairedOrder)
+		}
+		args = append(args, tok)
 	}
-	args = append(args, tok)
 	args = append(args, offsetToWire(p.Offset))
 	args = append(args, boolToWire(p.NoninterruptingPreanim))
 	args = append(args, boolToWire(p.SfxLooping))
@@ -2259,6 +2352,16 @@ func (p *MSToServer) Args() []string {
 	args = append(args, escapeFanta(p.FramesSfx))
 	args = append(args, boolToWire(p.Additive))
 	args = append(args, effectToWire(p.Effect))
+	if p.BlipName != nil || p.Slide != nil {
+		slot := ""
+		if p.BlipName != nil {
+			slot = escapeFanta(*p.BlipName)
+		}
+		args = append(args, slot)
+	}
+	if p.Slide != nil {
+		args = append(args, boolToWire(*p.Slide))
+	}
 	return args
 }
 
@@ -2299,7 +2402,15 @@ func ParseMSToServer(body []string) (*MSToServer, error) {
 	cursor++
 	p.SfxDelay = atoiOrZero(get(cursor))
 	cursor++
-	p.ShoutModifier = shoutModifierFromWire[atoiOrZero(get(cursor))]
+	if cursor < len(body) {
+		base, text, found := cutFirst(unescapeFanta(get(cursor)), "&")
+		p.ShoutModifier = shoutModifierFromWire[atoiOrZero(base)]
+		if found {
+			p.CustomShout = &text
+		}
+	} else {
+		p.ShoutModifier = "none"
+	}
 	cursor++
 	p.EvidenceID = atoiOrZero(get(cursor))
 	cursor++
@@ -2349,6 +2460,16 @@ func ParseMSToServer(body []string) (*MSToServer, error) {
 	p.Additive = wireToBool(get(cursor))
 	cursor++
 	p.Effect = effectFromWire(get(cursor))
+	cursor++
+	if cursor < len(body) {
+		v := unescapeFanta(get(cursor))
+		p.BlipName = &v
+	}
+	cursor++
+	if cursor < len(body) {
+		v := wireToBool(get(cursor))
+		p.Slide = &v
+	}
 	cursor++
 	return p, nil
 }

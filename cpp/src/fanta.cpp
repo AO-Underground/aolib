@@ -2,6 +2,7 @@
 #include "aolib/error.hpp"
 
 #include <cctype>
+#include <stdexcept>
 
 namespace aolib {
 
@@ -57,7 +58,28 @@ int parse_wire_int(const std::string& token, const std::string& name) {
     if (!is_integer(token)) {
         throw Error("Invalid number for field '" + name + "': " + token);
     }
-    return std::stoi(token);
+    int value = 0;
+    if (!try_parse_wire_int(token, value)) {
+        throw Error("Invalid number for field '" + name + "': " + token + " does not fit an int");
+    }
+    return value;
+}
+
+bool try_parse_wire_int(const std::string& token, int& value) {
+    if (!is_integer(token)) return false;
+    try {
+        value = std::stoi(token);
+    } catch (const std::out_of_range&) {
+        return false;
+    }
+    return true;
+}
+
+std::pair<std::string, std::string> split_first(const std::string& s, char sep, bool& found) {
+    std::size_t i = s.find(sep);
+    found = i != std::string::npos;
+    if (!found) return {s, ""};
+    return {s.substr(0, i), s.substr(i + 1)};
 }
 
 bool is_wire_int(const std::string& s) { return is_integer(s); }

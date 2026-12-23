@@ -43,9 +43,22 @@ public:
     // A blank slot keeps the field's default.
     void integerOrDefault(int &out, QLatin1StringView name);
     void boolean(bool &out, QLatin1StringView name);
+    void boolean(std::optional<bool> &out, QLatin1StringView name);
+
+    // Whether the packet has at least `count` slots.
+    [[nodiscard]] bool hasSlots(qsizetype count) const;
 
     template<class E>
     void wireEnum(E &out, QLatin1StringView name);
+    // A number that names no enumerator reads as `unknown`; text that is no number still fails.
+    template<class E>
+    void wireEnum(E &out, QLatin1StringView name, E unknown);
+
+    // One slot holding an enumerator's number and, after the separator, a text.
+    template<class E>
+    void enumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name);
+    template<class E>
+    void enumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name, E unknown);
 
     template<class T, std::size_t N>
     void flags(T &out, const std::array<FlagBit<T>, N> &bits, QLatin1StringView name);
@@ -69,6 +82,9 @@ public:
     void joined(QStringList &out, QChar separator);
 
 private:
+    template<class E>
+    void readEnumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name,
+                          std::optional<E> unknown);
     template<class Item, class Parse>
     void restWith(QList<Item> &out, Parse parse);
 
@@ -89,6 +105,58 @@ void TextReader::wireEnum(E &out, QLatin1StringView name)
         return failField(name, notANumber(*slot));
     if (!enumFromWire(wire, out))
         failField(name, unknownNumber(wire));
+}
+
+template<class E>
+void TextReader::wireEnum(E &out, QLatin1StringView name, E unknown)
+{
+    const std::optional<QStringView> slot = take();
+    if (!slot)
+        return;
+    int wire = 0;
+    if (!parseWireInt(*slot, wire)) {
+        if (!isWireInteger(*slot))
+            return failField(name, notANumber(*slot));
+        out = unknown;
+    } else if (!enumFromWire(wire, out)) {
+        out = unknown;
+    }
+}
+
+template<class E>
+void TextReader::enumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name)
+{
+    readEnumWithText(base, text, separator, name, std::optional<E>());
+}
+
+template<class E>
+void TextReader::enumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name, E unknown)
+{
+    readEnumWithText(base, text, separator, name, std::optional<E>(unknown));
+}
+
+template<class E>
+void TextReader::readEnumWithText(E &base, std::optional<QString> &text, QChar separator, QLatin1StringView name,
+                                  std::optional<E> unknown)
+{
+    const std::optional<QStringView> slot = take();
+    if (!slot)
+        return;
+    // AO2-Client unescapes the slot before it looks for the separator.
+    const QString unescaped = unescapeFanta(*slot);
+    const qsizetype cut = unescaped.indexOf(separator);
+    const QStringView number = cut < 0 ? QStringView(unescaped) : QStringView(unescaped).first(cut);
+    int wire = 0;
+    const bool fits = parseWireInt(number, wire);
+    if (!fits && !isWireInteger(number))
+        return failField(name, notANumber(number));
+    if (!fits || !enumFromWire(wire, base)) {
+        if (!unknown)
+            return failField(name, fits ? unknownNumber(wire) : notANumber(number));
+        base = *unknown;
+    }
+    if (cut >= 0)
+        text = unescaped.sliced(cut + 1);
 }
 
 template<class T, std::size_t N>

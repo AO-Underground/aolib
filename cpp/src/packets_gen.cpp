@@ -1819,7 +1819,7 @@ void MEXToServer::from_json_object(const nlohmann::ordered_json& j) {
 }
 
 std::vector<std::string> MSToClient::json_order() const {
-    return {"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "paired_name", "paired_emote", "offset", "paired_offset", "paired_flip", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect"};
+    return {"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "custom_shout", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "paired_name", "paired_emote", "offset", "paired_offset", "paired_flip", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect", "blip_name", "slide"};
 }
 
 std::map<std::string, std::string> MSToClient::json_consts() const {
@@ -1838,15 +1838,21 @@ std::vector<std::string> MSToClient::args() const {
     args.push_back(std::to_string(emote_modifier_to_wire(emote_modifier)));
     args.push_back(std::to_string(char_id));
     args.push_back(std::to_string(sfx_delay));
-    args.push_back(std::to_string(shout_modifier_to_wire(shout_modifier)));
+    {
+        auto tok = std::to_string(shout_modifier_to_wire(shout_modifier));
+        if (shout_modifier != ShoutModifier::none && custom_shout && !custom_shout->empty()) tok += "&" + escape_fanta(*custom_shout);
+        args.push_back(tok);
+    }
     args.push_back(std::to_string(evidence_id));
     args.push_back(std::to_string(flip_to_wire(flip)));
     args.push_back(bool_to_wire(realization));
     args.push_back(std::to_string(text_color_to_wire(text_color)));
     args.push_back(escape_fanta(showname));
-    auto tok = std::to_string(paired_charid);
-    if (paired_charid != -1 && paired_order != 0) tok += "^" + std::to_string(paired_order);
-    args.push_back(tok);
+    {
+        auto tok = std::to_string(paired_charid);
+        if (paired_charid != -1 && paired_order != 0) tok += "^" + std::to_string(paired_order);
+        args.push_back(tok);
+    }
     args.push_back(escape_fanta(paired_name));
     args.push_back(escape_fanta(paired_emote));
     args.push_back(offset_to_wire(offset));
@@ -1860,13 +1866,16 @@ std::vector<std::string> MSToClient::args() const {
     args.push_back(escape_fanta(frames_sfx));
     args.push_back(bool_to_wire(additive));
     args.push_back(effect_to_wire(effect));
+    if (blip_name || slide) args.push_back((blip_name ? escape_fanta(*blip_name) : std::string()));
+    if (slide) args.push_back(bool_to_wire(*slide));
     return args;
 }
 
 MSToClient MSToClient::parse(const std::vector<std::string>& body) {
+    if (body.size() < 15) throw Error("MS: needs at least 15 fields");
     MSToClient p;
     std::size_t cursor = 0;
-    if (cursor < body.size()) p.desk_modifier = desk_modifier_from_wire(parse_wire_int(body[cursor], "desk_modifier"));
+    if (cursor < body.size()) p.desk_modifier = wire_enum_or(body[cursor], "desk_modifier", desk_modifier_from_wire, DeskModifier::shown);
     cursor++;
     if (cursor < body.size()) p.preanim = unescape_fanta(body[cursor]);
     cursor++;
@@ -1880,21 +1889,26 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size()) p.sfx_name = unescape_fanta(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.emote_modifier = emote_modifier_from_wire(parse_wire_int(body[cursor], "emote_modifier"));
+    if (cursor < body.size()) p.emote_modifier = wire_enum_or(body[cursor], "emote_modifier", emote_modifier_from_wire, EmoteModifier::no_preanim);
     cursor++;
     if (cursor < body.size()) p.char_id = parse_wire_int(body[cursor], "char_id");
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.sfx_delay = parse_wire_int(body[cursor], "sfx_delay");
     cursor++;
-    if (cursor < body.size()) p.shout_modifier = shout_modifier_from_wire(parse_wire_int(body[cursor], "shout_modifier"));
+    if (cursor < body.size()) {
+        bool found = false;
+        auto parts = split_first(unescape_fanta(body[cursor]), '&', found);
+        p.shout_modifier = wire_enum_or(parts.first, "shout_modifier", shout_modifier_from_wire, ShoutModifier::none);
+        if (found) p.custom_shout = parts.second;
+    }
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.evidence_id = parse_wire_int(body[cursor], "evidence_id");
     cursor++;
-    if (cursor < body.size()) p.flip = flip_from_wire(parse_wire_int(body[cursor], "flip"));
+    if (cursor < body.size()) p.flip = wire_enum_or(body[cursor], "flip", flip_from_wire, Flip::none);
     cursor++;
     if (cursor < body.size()) p.realization = parse_wire_bool(body[cursor], "realization");
     cursor++;
-    if (cursor < body.size()) p.text_color = text_color_from_wire(parse_wire_int(body[cursor], "text_color"));
+    if (cursor < body.size()) p.text_color = wire_enum_or(body[cursor], "text_color", text_color_from_wire, TextColor::white);
     cursor++;
     if (cursor < body.size()) p.showname = unescape_fanta(body[cursor]);
     cursor++;
@@ -1912,7 +1926,7 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.paired_offset = offset_from_wire(body[cursor]);
     cursor++;
-    if (cursor < body.size()) p.paired_flip = flip_from_wire(parse_wire_int(body[cursor], "paired_flip"));
+    if (cursor < body.size()) p.paired_flip = wire_enum_or(body[cursor], "paired_flip", flip_from_wire, Flip::none);
     cursor++;
     if (cursor < body.size()) p.noninterrupting_preanim = parse_wire_bool(body[cursor], "noninterrupting_preanim");
     cursor++;
@@ -1930,6 +1944,10 @@ MSToClient MSToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.effect = effect_from_wire(body[cursor]);
     cursor++;
+    if (cursor < body.size()) p.blip_name = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.slide = parse_wire_bool(body[cursor], "slide");
+    cursor++;
     return p;
 }
 
@@ -1946,6 +1964,7 @@ nlohmann::ordered_json MSToClient::to_json_object() const {
     j["char_id"] = char_id;
     j["sfx_delay"] = sfx_delay;
     j["shout_modifier"] = shout_modifier_to_string(shout_modifier);
+    if (custom_shout) j["custom_shout"] = *custom_shout;
     j["evidence_id"] = evidence_id;
     j["flip"] = flip_to_string(flip);
     j["realization"] = realization;
@@ -1966,6 +1985,8 @@ nlohmann::ordered_json MSToClient::to_json_object() const {
     j["frames_sfx"] = frames_sfx;
     j["additive"] = additive;
     j["effect"] = effect.to_json_object();
+    if (blip_name) j["blip_name"] = *blip_name;
+    if (slide) j["slide"] = *slide;
     return j;
 }
 
@@ -1981,6 +2002,7 @@ void MSToClient::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("char_id")) char_id = j["char_id"].get<int>();
     if (j.contains("sfx_delay")) sfx_delay = j["sfx_delay"].get<int>();
     if (j.contains("shout_modifier")) shout_modifier = shout_modifier_from_string(j["shout_modifier"].get<std::string>());
+    if (j.contains("custom_shout")) custom_shout = j["custom_shout"].get<std::string>();
     if (j.contains("evidence_id")) evidence_id = j["evidence_id"].get<int>();
     if (j.contains("flip")) flip = flip_from_string(j["flip"].get<std::string>());
     if (j.contains("realization")) realization = j["realization"].get<bool>();
@@ -2001,10 +2023,12 @@ void MSToClient::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("frames_sfx")) frames_sfx = j["frames_sfx"].get<std::string>();
     if (j.contains("additive")) additive = j["additive"].get<bool>();
     if (j.contains("effect")) effect = Effect::from_json_object(j["effect"]);
+    if (j.contains("blip_name")) blip_name = j["blip_name"].get<std::string>();
+    if (j.contains("slide")) slide = j["slide"].get<bool>();
 }
 
 std::vector<std::string> MSToServer::json_order() const {
-    return {"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "offset", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect"};
+    return {"desk_modifier", "preanim", "character", "emote", "message", "side", "sfx_name", "emote_modifier", "char_id", "sfx_delay", "shout_modifier", "custom_shout", "evidence_id", "flip", "realization", "text_color", "showname", "paired_charid", "paired_order", "offset", "noninterrupting_preanim", "sfx_looping", "screenshake", "frames_shake", "frames_realization", "frames_sfx", "additive", "effect", "blip_name", "slide"};
 }
 
 std::map<std::string, std::string> MSToServer::json_consts() const {
@@ -2023,15 +2047,21 @@ std::vector<std::string> MSToServer::args() const {
     args.push_back(std::to_string(emote_modifier_to_wire(emote_modifier)));
     args.push_back(std::to_string(char_id));
     args.push_back(std::to_string(sfx_delay));
-    args.push_back(std::to_string(shout_modifier_to_wire(shout_modifier)));
+    {
+        auto tok = std::to_string(shout_modifier_to_wire(shout_modifier));
+        if (shout_modifier != ShoutModifier::none && custom_shout && !custom_shout->empty()) tok += "&" + escape_fanta(*custom_shout);
+        args.push_back(tok);
+    }
     args.push_back(std::to_string(evidence_id));
     args.push_back(std::to_string(flip_to_wire(flip)));
     args.push_back(bool_to_wire(realization));
     args.push_back(std::to_string(text_color_to_wire(text_color)));
     args.push_back(escape_fanta(showname));
-    auto tok = std::to_string(paired_charid);
-    if (paired_charid != -1 && paired_order != 0) tok += "^" + std::to_string(paired_order);
-    args.push_back(tok);
+    {
+        auto tok = std::to_string(paired_charid);
+        if (paired_charid != -1 && paired_order != 0) tok += "^" + std::to_string(paired_order);
+        args.push_back(tok);
+    }
     args.push_back(offset_to_wire(offset));
     args.push_back(bool_to_wire(noninterrupting_preanim));
     args.push_back(bool_to_wire(sfx_looping));
@@ -2041,6 +2071,8 @@ std::vector<std::string> MSToServer::args() const {
     args.push_back(escape_fanta(frames_sfx));
     args.push_back(bool_to_wire(additive));
     args.push_back(effect_to_wire(effect));
+    if (blip_name || slide) args.push_back((blip_name ? escape_fanta(*blip_name) : std::string()));
+    if (slide) args.push_back(bool_to_wire(*slide));
     return args;
 }
 
@@ -2067,7 +2099,12 @@ MSToServer MSToServer::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.sfx_delay = parse_wire_int(body[cursor], "sfx_delay");
     cursor++;
-    if (cursor < body.size()) p.shout_modifier = shout_modifier_from_wire(parse_wire_int(body[cursor], "shout_modifier"));
+    if (cursor < body.size()) {
+        bool found = false;
+        auto parts = split_first(unescape_fanta(body[cursor]), '&', found);
+        p.shout_modifier = shout_modifier_from_wire(parse_wire_int(parts.first, "shout_modifier"));
+        if (found) p.custom_shout = parts.second;
+    }
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.evidence_id = parse_wire_int(body[cursor], "evidence_id");
     cursor++;
@@ -2103,6 +2140,10 @@ MSToServer MSToServer::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.effect = effect_from_wire(body[cursor]);
     cursor++;
+    if (cursor < body.size()) p.blip_name = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.slide = parse_wire_bool(body[cursor], "slide");
+    cursor++;
     return p;
 }
 
@@ -2119,6 +2160,7 @@ nlohmann::ordered_json MSToServer::to_json_object() const {
     j["char_id"] = char_id;
     j["sfx_delay"] = sfx_delay;
     j["shout_modifier"] = shout_modifier_to_string(shout_modifier);
+    if (custom_shout) j["custom_shout"] = *custom_shout;
     j["evidence_id"] = evidence_id;
     j["flip"] = flip_to_string(flip);
     j["realization"] = realization;
@@ -2135,6 +2177,8 @@ nlohmann::ordered_json MSToServer::to_json_object() const {
     j["frames_sfx"] = frames_sfx;
     j["additive"] = additive;
     j["effect"] = effect.to_json_object();
+    if (blip_name) j["blip_name"] = *blip_name;
+    if (slide) j["slide"] = *slide;
     return j;
 }
 
@@ -2150,6 +2194,7 @@ void MSToServer::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("char_id")) char_id = j["char_id"].get<int>();
     if (j.contains("sfx_delay")) sfx_delay = j["sfx_delay"].get<int>();
     if (j.contains("shout_modifier")) shout_modifier = shout_modifier_from_string(j["shout_modifier"].get<std::string>());
+    if (j.contains("custom_shout")) custom_shout = j["custom_shout"].get<std::string>();
     if (j.contains("evidence_id")) evidence_id = j["evidence_id"].get<int>();
     if (j.contains("flip")) flip = flip_from_string(j["flip"].get<std::string>());
     if (j.contains("realization")) realization = j["realization"].get<bool>();
@@ -2166,6 +2211,8 @@ void MSToServer::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("frames_sfx")) frames_sfx = j["frames_sfx"].get<std::string>();
     if (j.contains("additive")) additive = j["additive"].get<bool>();
     if (j.contains("effect")) effect = Effect::from_json_object(j["effect"]);
+    if (j.contains("blip_name")) blip_name = j["blip_name"].get<std::string>();
+    if (j.contains("slide")) slide = j["slide"].get<bool>();
 }
 
 std::vector<std::string> MU::json_order() const {

@@ -659,6 +659,7 @@ struct MSToClient {
     int char_id = 0;
     int sfx_delay = 0;
     ShoutModifier shout_modifier = ShoutModifier::none;
+    std::optional<QString> custom_shout;
     int evidence_id = 0;
     Flip flip = Flip::none;
     bool realization = false;
@@ -679,6 +680,8 @@ struct MSToClient {
     QString frames_sfx;
     bool additive = false;
     Effect effect;
+    std::optional<QString> blip_name;
+    std::optional<bool> slide;
     QJsonObject extras;
 
     bool operator==(const MSToClient &) const = default;
@@ -697,6 +700,7 @@ struct MSToServer {
     int char_id = 0;
     int sfx_delay = 0;
     ShoutModifier shout_modifier = ShoutModifier::none;
+    std::optional<QString> custom_shout;
     int evidence_id = 0;
     Flip flip = Flip::none;
     bool realization = false;
@@ -713,6 +717,8 @@ struct MSToServer {
     QString frames_sfx = QStringLiteral("-");
     bool additive = false;
     Effect effect;
+    std::optional<QString> blip_name;
+    std::optional<bool> slide;
     QJsonObject extras;
 
     bool operator==(const MSToServer &) const = default;

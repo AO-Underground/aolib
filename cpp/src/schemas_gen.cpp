@@ -1901,7 +1901,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "desk_modifier": {
       "$ref": "../../types/DeskModifier.schema.json",
       "default": "shown",
-      "description": "Desk visibility for the speaker."
+      "description": "Desk visibility for the speaker.",
+      "x-fanta-unknown": "shown"
     },
     "preanim": {
       "type": "string",
@@ -1932,7 +1933,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "emote_modifier": {
       "$ref": "../../types/EmoteModifier.schema.json",
       "default": "no_preanim",
-      "description": "Whether the preanim plays and whether the zoom background is used."
+      "description": "Whether the preanim plays and whether the zoom background is used.",
+      "x-fanta-unknown": "no_preanim"
     },
     "char_id": {
       "type": "number",
@@ -1946,7 +1948,14 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "shout_modifier": {
       "$ref": "../../types/ShoutModifier.schema.json",
       "default": "none",
-      "description": "Shout bubble (objection etc.) shown before the message."
+      "description": "Shout bubble (objection etc.) shown before the message.",
+      "x-fanta-unknown": "none"
+    },
+    "custom_shout": {
+      "type": "string",
+      "description": "Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.",
+      "x-fanta-suffix-of": "shout_modifier",
+      "x-fanta-suffix-separator": "&"
     },
     "evidence_id": {
       "type": "number",
@@ -1956,7 +1965,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "flip": {
       "$ref": "../../types/Flip.schema.json",
       "default": "none",
-      "description": "Mirror the speaker horizontally."
+      "description": "Mirror the speaker horizontally.",
+      "x-fanta-unknown": "none"
     },
     "realization": {
       "type": "boolean",
@@ -1966,7 +1976,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "text_color": {
       "$ref": "../../types/TextColor.schema.json",
       "default": "white",
-      "description": "Message text colour."
+      "description": "Message text colour.",
+      "x-fanta-unknown": "white"
     },
     "showname": {
       "type": "string",
@@ -2013,7 +2024,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "paired_flip": {
       "$ref": "../../types/Flip.schema.json",
       "default": "none",
-      "description": "Mirror the paired character."
+      "description": "Mirror the paired character.",
+      "x-fanta-unknown": "none"
     },
     "noninterrupting_preanim": {
       "type": "boolean",
@@ -2058,6 +2070,14 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
         "sound": ""
       },
       "description": "Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md)."
+    },
+    "blip_name": {
+      "type": "string",
+      "description": "Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise."
+    },
+    "slide": {
+      "type": "boolean",
+      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise."
     }
   },
   "required": [
@@ -2069,7 +2089,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
     "char_id"
   ],
   "additionalProperties": false,
-  "x-receiver": "client"
+  "x-receiver": "client",
+  "x-fanta-min-slots": 15
 }
 )AOLIB")},
         {"/packets/schemas/MSToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
@@ -2132,6 +2153,12 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "$ref": "../../types/ShoutModifier.schema.json",
       "default": "none",
       "description": "Shout bubble (objection etc.) shown before the message."
+    },
+    "custom_shout": {
+      "type": "string",
+      "description": "Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.",
+      "x-fanta-suffix-of": "shout_modifier",
+      "x-fanta-suffix-separator": "&"
     },
     "evidence_id": {
       "type": "number",
@@ -2220,6 +2247,14 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
         "sound": ""
       },
       "description": "Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md)."
+    },
+    "blip_name": {
+      "type": "string",
+      "description": "Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise."
+    },
+    "slide": {
+      "type": "boolean",
+      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise."
     }
   },
   "required": [

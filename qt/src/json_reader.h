@@ -28,6 +28,7 @@ public:
     void string(QLatin1StringView key, std::optional<QString> &out);
     void integer(QLatin1StringView key, int &out, Need need);
     void boolean(QLatin1StringView key, bool &out, Need need);
+    void boolean(QLatin1StringView key, std::optional<bool> &out);
     // A field the packet fills by itself; whatever the frame holds is left out of the extras.
     void ignore(QLatin1StringView key);
 

@@ -100,6 +100,9 @@ struct Field {
     std::string suffixKey;  // set on the field that carries it
     std::string suffixDefault;
     std::string baseDefault;
+    std::string unknown;  // the enumerator an unknown wire number reads as, when the spec names one
+    char suffixSeparator = '^';
+    bool suffixText = false;  // set on the field that carries a text suffix
 
     std::string member() const {
         if (optional) return "std::optional<" + type + ">";
@@ -221,6 +224,8 @@ private:
         }
         f.optional = !required && !f.hasDefault;
         f.suffixOf = s.value("x-fanta-suffix-of", "");
+        f.unknown = s.value("x-fanta-unknown", "");
+        f.suffixSeparator = s.value("x-fanta-suffix-separator", "^")[0];
 
         if (json_type(s) == "array") {
             f.list = true;
@@ -315,14 +320,18 @@ private:
             for (Field& base : packet.fields) {
                 if (base.key != f.suffixOf) continue;
                 base.suffixKey = f.key;
+                base.suffixSeparator = f.suffixSeparator;
+                base.suffixText = f.kind == Kind::String;
                 base.suffixDefault = "0";
                 base.baseDefault = "-1";
+                if (base.suffixText && base.en)
+                    base.baseDefault = base.init.substr(3);
             }
         }
         // Defaults of the pair, from the schema.
         for (const PropInfo& prop : info.props) {
             for (Field& f : packet.fields) {
-                if (f.key == prop.key && !f.suffixKey.empty() && prop.schema.contains("default"))
+                if (f.key == prop.key && !f.suffixKey.empty() && !f.suffixText && prop.schema.contains("default"))
                     f.baseDefault = std::to_string(prop.schema["default"].get<int>());
                 if (f.key == prop.key && !f.suffixOf.empty() && prop.schema.contains("default")) {
                     for (Field& base : packet.fields)
@@ -485,6 +494,12 @@ std::string emit_tables(const Spec& spec) {
         c.line("inline constexpr bool jsonOnly<" + p.name + "> = true;");
     }
     c.line();
+    for (const Packet& p : spec.packets()) {
+        if (!p.info->schema.contains("x-fanta-min-slots")) continue;
+        c.line("template<>");
+        c.line("inline constexpr qsizetype minSlots<" + p.name + "> = " + std::to_string(p.info->schema["x-fanta-min-slots"].get<int>()) + ";");
+    }
+    c.line();
     c.line("} // namespace ao2::detail");
     return c.str();
 }
@@ -602,6 +617,11 @@ std::string text_read(const Field& f, const std::string& owner, bool topLevel) {
     std::string name = latin1(f.key);
     if (f.constant) return "in.skip();";
     if (!f.suffixOf.empty()) return "";
+    if (f.suffixText) {
+        std::string unknown = f.unknown.empty() ? "" : ", " + f.type + "::" + f.unknown;
+        return "in.enumWithText(" + member + ", " + owner + "." + f.suffixKey + ", u'" + std::string(1, f.suffixSeparator) + "', " +
+               name + unknown + ");";
+    }
     if (!f.suffixKey.empty())
         return "in.numberWithSuffix(" + member + ", " + owner + "." + f.suffixKey + ", " + f.suffixDefault + ", " + name +
                ", " + latin1(f.suffixKey) + ");";
@@ -622,18 +642,21 @@ std::string text_read(const Field& f, const std::string& owner, bool topLevel) {
         case Kind::Boolean: return "in.boolean(" + member + ", " + name + ");";
         case Kind::Enum:
             if (f.en->wire_ints.empty()) throw std::runtime_error("aolib-gen: " + f.en->name + " has no FantaCode integers");
-            return "in.wireEnum(" + member + ", " + name + ");";
+            return "in.wireEnum(" + member + ", " + name + (f.unknown.empty() ? "" : ", " + f.type + "::" + f.unknown) + ");";
         case Kind::Flags: return "in.flags(" + member + ", " + f.wire + ", " + name + ");";
         case Kind::Object: return "in.object(" + member + ", " + f.wire + ", " + name + ");";
     }
     return "";
 }
 
-std::string text_write(const Field& f, const std::string& owner) {
+std::string text_write(const Field& f, const std::string& owner, const std::string& later) {
     std::string member = owner + "." + f.key;
     std::string name = latin1(f.key);
     if (f.constant) return "out.constant(" + latin1(f.constantValue) + ");";
     if (!f.suffixOf.empty()) return "";
+    if (f.suffixText)
+        return "out.enumWithText(" + member + ", " + owner + "." + f.suffixKey + ", u'" + std::string(1, f.suffixSeparator) + "', " +
+               f.baseDefault + ");";
     if (!f.suffixKey.empty())
         return "out.numberWithSuffix(" + member + ", " + owner + "." + f.suffixKey + ", " + f.baseDefault + ", " + f.suffixDefault + ");";
     if (f.list) {
@@ -647,7 +670,7 @@ std::string text_write(const Field& f, const std::string& owner) {
         }
     }
     switch (f.kind) {
-        case Kind::String: return "out.string(" + member + ");";
+        case Kind::String: return "out.string(" + member + (later.empty() ? "" : ", " + later) + ");";
         case Kind::Integer: return "out.integer(" + member + ");";
         case Kind::Boolean: return "out.boolean(" + member + ");";
         case Kind::Enum: return "out.wireEnum(" + member + ");";
@@ -663,7 +686,7 @@ std::string json_read(const Field& f, const std::string& owner) {
     if (f.constant) return "in.ignore(" + key + ");";
     if (f.mixed) throw std::runtime_error("aolib-gen: " + f.key + " needs a hand-written JSON reader");
     if (f.list) return "in.list(" + key + ", " + member + ", " + need_of(f) + ");";
-    if (f.optional) return "in.string(" + key + ", " + member + ");";
+    if (f.optional) return std::string(f.kind == Kind::Boolean ? "in.boolean(" : "in.string(") + key + ", " + member + ");";
     switch (f.kind) {
         case Kind::String: return "in.string(" + key + ", " + member + ", " + need_of(f) + ");";
         case Kind::Integer: return "in.integer(" + key + ", " + member + ", " + need_of(f) + ");";
@@ -705,12 +728,21 @@ std::string function_head(Format format, const std::string& type, bool usesStrea
 
 std::vector<std::string> field_statements(Format format, const std::vector<Field>& fields, const std::string& owner, bool topLevel) {
     std::vector<std::string> statements;
-    for (const Field& f : fields) {
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+        const Field& f = fields[i];
+        // An optional slot that is unset still has to be written when a later one is set.
+        std::string later;
+        if (f.optional && f.suffixOf.empty()) {
+            for (std::size_t j = i + 1; j < fields.size(); ++j) {
+                if (!fields[j].optional || !fields[j].suffixOf.empty()) continue;
+                later += (later.empty() ? "" : " || ") + owner + "." + fields[j].key + ".has_value()";
+            }
+        }
         std::string statement;
         switch (format) {
             case Format::ReadText: statement = text_read(f, owner, topLevel); break;
             case Format::ReadJson: statement = json_read(f, owner); break;
-            case Format::WriteText: statement = text_write(f, owner); break;
+            case Format::WriteText: statement = text_write(f, owner, later); break;
             case Format::WriteJson: statement = json_write(f, owner); break;
         }
         if (!statement.empty()) statements.push_back(statement);
