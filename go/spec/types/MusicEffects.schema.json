@@ -19,6 +19,11 @@
       "type": "boolean",
       "default": false,
       "description": "The new track starts at the previous track's playback position."
+    },
+    "no_repeat": {
+      "type": "boolean",
+      "default": false,
+      "description": "The new track plays once, whatever `looping` says. Absent means false."
     }
   },
   "required": [
@@ -30,6 +35,7 @@
   "x-wire-bits": [
     1,
     2,
-    4
+    4,
+    8
   ]
 }

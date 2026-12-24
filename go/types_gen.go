@@ -14,6 +14,7 @@ type MusicEffects struct {
 	FadeIn       bool `json:"fade_in"`
 	FadeOut      bool `json:"fade_out"`
 	SyncPosition bool `json:"sync_position"`
+	NoRepeat     bool `json:"no_repeat"`
 }
 
 func musicEffectsToWire(v MusicEffects) string {
@@ -27,6 +28,9 @@ func musicEffectsToWire(v MusicEffects) string {
 	if v.SyncPosition {
 		n |= 4
 	}
+	if v.NoRepeat {
+		n |= 8
+	}
 	return itoa(n)
 }
 
@@ -36,6 +40,7 @@ func musicEffectsFromWire(s string) MusicEffects {
 		FadeIn:       n&1 != 0,
 		FadeOut:      n&2 != 0,
 		SyncPosition: n&4 != 0,
+		NoRepeat:     n&8 != 0,
 	}
 }
 

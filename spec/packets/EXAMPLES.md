@@ -248,7 +248,8 @@ MC#Cornered.opus#12#Wright#5#%
   "effects": {
     "fade_in": true,
     "fade_out": false,
-    "sync_position": true
+    "sync_position": true,
+    "no_repeat": false
   }
 }
 ```
@@ -272,7 +273,8 @@ MC#Cornered.opus#12#Wright#1#0#3#%
   "effects": {
     "fade_in": true,
     "fade_out": true,
-    "sync_position": false
+    "sync_position": false,
+    "no_repeat": false
   }
 }
 ```

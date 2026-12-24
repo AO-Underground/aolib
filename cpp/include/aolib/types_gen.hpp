@@ -53,6 +53,7 @@ struct MusicEffects {
     bool fade_in{false};
     bool fade_out{false};
     bool sync_position{false};
+    bool no_repeat{false};
 
     nlohmann::ordered_json to_json_object() const;
     static MusicEffects from_json_object(const nlohmann::ordered_json& j);
@@ -63,6 +64,7 @@ inline nlohmann::ordered_json MusicEffects::to_json_object() const {
     j["fade_in"] = fade_in;
     j["fade_out"] = fade_out;
     j["sync_position"] = sync_position;
+    j["no_repeat"] = no_repeat;
     return j;
 }
 
@@ -71,6 +73,7 @@ inline MusicEffects MusicEffects::from_json_object(const nlohmann::ordered_json&
     if (j.contains("fade_in")) o.fade_in = j["fade_in"].get<bool>();
     if (j.contains("fade_out")) o.fade_out = j["fade_out"].get<bool>();
     if (j.contains("sync_position")) o.sync_position = j["sync_position"].get<bool>();
+    if (j.contains("no_repeat")) o.no_repeat = j["no_repeat"].get<bool>();
     return o;
 }
 
@@ -79,6 +82,7 @@ inline std::string music_effects_to_wire(const MusicEffects& v) {
     if (v.fade_in) n |= 1;
     if (v.fade_out) n |= 2;
     if (v.sync_position) n |= 4;
+    if (v.no_repeat) n |= 8;
     return std::to_string(n);
 }
 
@@ -88,6 +92,7 @@ inline MusicEffects music_effects_from_wire(const std::string& s) {
     v.fade_in = (n & 1) != 0;
     v.fade_out = (n & 2) != 0;
     v.sync_position = (n & 4) != 0;
+    v.no_repeat = (n & 8) != 0;
     return v;
 }
 

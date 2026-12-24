@@ -238,6 +238,11 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "type": "boolean",
       "default": false,
       "description": "The new track starts at the previous track's playback position."
+    },
+    "no_repeat": {
+      "type": "boolean",
+      "default": false,
+      "description": "The new track plays once, whatever `looping` says. Absent means false."
     }
   },
   "required": [
@@ -249,7 +254,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-wire-bits": [
     1,
     2,
-    4
+    4,
+    8
   ]
 }
 )AOLIB")},
@@ -1767,7 +1773,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "default": {
         "fade_in": false,
         "fade_out": false,
-        "sync_position": false
+        "sync_position": false,
+        "no_repeat": false
       },
       "description": "Transition effects."
     }
@@ -1810,7 +1817,8 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "default": {
         "fade_in": false,
         "fade_out": false,
-        "sync_position": false
+        "sync_position": false,
+        "no_repeat": false
       },
       "description": "Transition effects."
     }

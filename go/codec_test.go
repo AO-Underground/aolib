@@ -114,9 +114,9 @@ func TestARUPJSONRejectsBadData(t *testing.T) {
 }
 
 func TestMusicEffectsIgnoresUnknownBits(t *testing.T) {
-	got := musicEffectsFromWire("9")
+	got := musicEffectsFromWire("17")
 	if got != (MusicEffects{FadeIn: true}) {
-		t.Fatalf("musicEffectsFromWire(9) = %#v", got)
+		t.Fatalf("musicEffectsFromWire(17) = %#v", got)
 	}
 	if w := musicEffectsToWire(got); w != "1" {
 		t.Fatalf("musicEffectsToWire = %q, want \"1\"", w)

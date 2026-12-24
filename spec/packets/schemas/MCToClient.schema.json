@@ -37,7 +37,8 @@
       "default": {
         "fade_in": false,
         "fade_out": false,
-        "sync_position": false
+        "sync_position": false,
+        "no_repeat": false
       },
       "description": "Transition effects."
     }
