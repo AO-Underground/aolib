@@ -2346,6 +2346,43 @@ void PGI::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("group")) group = j["group"].get<std::string>();
 }
 
+std::vector<std::string> PGP::json_order() const {
+    return {"offset", "flip"};
+}
+
+std::map<std::string, std::string> PGP::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> PGP::args() const {
+    std::vector<std::string> args;
+    args.push_back(offset_to_wire(offset));
+    args.push_back(std::to_string(flip_to_wire(flip)));
+    return args;
+}
+
+PGP PGP::parse(const std::vector<std::string>& body) {
+    PGP p;
+    std::size_t cursor = 0;
+    if (cursor < body.size() && !body[cursor].empty()) p.offset = offset_from_wire(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.flip = flip_from_wire(parse_wire_int(body[cursor], "flip"));
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json PGP::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["offset"] = offset.to_json_object();
+    j["flip"] = flip_to_string(flip);
+    return j;
+}
+
+void PGP::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("offset")) offset = Offset::from_json_object(j["offset"]);
+    if (j.contains("flip")) flip = flip_from_string(j["flip"].get<std::string>());
+}
+
 std::vector<std::string> PGS::json_order() const {
     return {"layout", "focus", "speaker", "members"};
 }

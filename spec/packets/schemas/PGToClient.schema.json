@@ -34,7 +34,7 @@
       "items": {
         "type": "string"
       },
-      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and `pending` while they have not answered."
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, where they stand as `x`, `y` and `flip` unless that is the middle, and `pending` while they have not answered."
     }
   },
   "required": [

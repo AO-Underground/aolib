@@ -2396,6 +2396,38 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "client"
 }
 )AOLIB")},
+        {"/packets/schemas/PGP.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGP.schema.json",
+  "title": "PGP",
+  "description": "Where the player stands now, for the others in their pair group, who get it with the next PG. It is the same as in an MS, without saying something. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGP"
+    },
+    "offset": {
+      "$ref": "../../types/Offset.schema.json",
+      "default": {
+        "x": 0,
+        "y": 0
+      },
+      "description": "Horizontal and vertical offset, in percent of the viewport."
+    },
+    "flip": {
+      "$ref": "../../types/Flip.schema.json",
+      "default": "none",
+      "description": "Mirror the character horizontally."
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
         {"/packets/schemas/PGS.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/PGS.schema.json",
@@ -2474,7 +2506,7 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "items": {
         "type": "string"
       },
-      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and `pending` while they have not answered."
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, where they stand as `x`, `y` and `flip` unless that is the middle, and `pending` while they have not answered."
     }
   },
   "required": [

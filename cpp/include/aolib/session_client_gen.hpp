@@ -49,6 +49,7 @@
     void SendPG(const PGToClient& p) { core()->send(p); }
     void OnPG(std::function<void(const PGToServer&)> h) { core()->on("PG", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGToServer>(sp)); }); }
     void SendPGI(const PGI& p) { core()->send(p); }
+    void OnPGP(std::function<void(const PGP&)> h) { core()->on("PGP", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGP>(sp)); }); }
     void SendPGS(const PGS& p) { core()->send(p); }
     void SendPN(const PN& p) { core()->send(p); }
     void SendPR(const PR& p) { core()->send(p); }

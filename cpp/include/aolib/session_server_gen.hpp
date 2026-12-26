@@ -49,6 +49,7 @@
     void OnPG(std::function<void(const PGToClient&)> h) { core()->on("PG", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGToClient>(sp)); }); }
     void SendPG(const PGToServer& p) { core()->send(p); }
     void OnPGI(std::function<void(const PGI&)> h) { core()->on("PGI", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGI>(sp)); }); }
+    void SendPGP(const PGP& p) { core()->send(p); }
     void OnPGS(std::function<void(const PGS&)> h) { core()->on("PGS", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGS>(sp)); }); }
     void OnPN(std::function<void(const PN&)> h) { core()->on("PN", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PN>(sp)); }); }
     void OnPR(std::function<void(const PR&)> h) { core()->on("PR", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PR>(sp)); }); }

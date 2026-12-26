@@ -58,6 +58,7 @@ func (c *ClientSession) OnPE(h func(*PE))         { c.s.on("PE", func(p any) { h
 func (c *ClientSession) OnPG(h func(*PGToServer)) { c.s.on("PG", func(p any) { h(p.(*PGToServer)) }) }
 func (c *ClientSession) SendPG(p *PGToClient)     { c.s.send(p) }
 func (c *ClientSession) SendPGI(p *PGI)           { c.s.send(p) }
+func (c *ClientSession) OnPGP(h func(*PGP))       { c.s.on("PGP", func(p any) { h(p.(*PGP)) }) }
 func (c *ClientSession) SendPGS(p *PGS)           { c.s.send(p) }
 func (c *ClientSession) SendPN(p *PN)             { c.s.send(p) }
 func (c *ClientSession) SendPR(p *PR)             { c.s.send(p) }

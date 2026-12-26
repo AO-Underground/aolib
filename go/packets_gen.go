@@ -2633,6 +2633,63 @@ func ParsePGI(body []string) (*PGI, error) {
 	return p, nil
 }
 
+// PGP: Where the player stands now, for the others in their pair group, who get it with the next PG. It is the same as in an MS, without saying something. The `pair_groups` feature.
+type PGP struct {
+	Offset Offset         `json:"offset"`
+	Flip   Flip           `json:"flip"`
+	Extras map[string]any `json:"-"`
+}
+
+func (p *PGP) Header() string { return "PGP" }
+
+func (p *PGP) jsonOrder() []string { return []string{"offset", "flip"} }
+
+func (p *PGP) extras() *map[string]any { return &p.Extras }
+
+func (p *PGP) schemaPath() string { return "packets/schemas/PGP.schema.json" }
+
+func (p *PGP) applyDefaults() {
+	p.Flip = Flip("none")
+}
+
+// NewPGP returns a PGP with the spec's defaults.
+func NewPGP() *PGP {
+	p := &PGP{}
+	p.applyDefaults()
+	return p
+}
+
+func (p *PGP) withDefaults() Outgoing {
+	c := *p
+	if c.Flip == "" {
+		c.Flip = Flip("none")
+	}
+	return &c
+}
+
+func (p *PGP) Args() []string {
+	var args []string
+	args = append(args, offsetToWire(p.Offset))
+	args = append(args, itoa(flipToWire[p.Flip]))
+	return args
+}
+
+func ParsePGP(body []string) (*PGP, error) {
+	p := &PGP{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Offset = offsetFromWire(get(cursor))
+	cursor++
+	p.Flip = flipFromWire[atoiOrZero(get(cursor))]
+	cursor++
+	return p, nil
+}
+
 // PGS: The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.
 type PGS struct {
 	Layout  string         `json:"layout"`

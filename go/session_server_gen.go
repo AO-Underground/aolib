@@ -60,6 +60,7 @@ func (s *ServerSession) SendPE(p *PE)             { s.s.send(p) }
 func (s *ServerSession) OnPG(h func(*PGToClient)) { s.s.on("PG", func(p any) { h(p.(*PGToClient)) }) }
 func (s *ServerSession) SendPG(p *PGToServer)     { s.s.send(p) }
 func (s *ServerSession) OnPGI(h func(*PGI))       { s.s.on("PGI", func(p any) { h(p.(*PGI)) }) }
+func (s *ServerSession) SendPGP(p *PGP)           { s.s.send(p) }
 func (s *ServerSession) OnPGS(h func(*PGS))       { s.s.on("PGS", func(p any) { h(p.(*PGS)) }) }
 func (s *ServerSession) OnPN(h func(*PN))         { s.s.on("PN", func(p any) { h(p.(*PN)) }) }
 func (s *ServerSession) OnPR(h func(*PR))         { s.s.on("PR", func(p any) { h(p.(*PR)) }) }

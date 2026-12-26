@@ -1027,6 +1027,24 @@ struct PGI : Outgoing {
     void from_json_object(const nlohmann::ordered_json& fields) override;
 };
 
+struct PGP : Outgoing {
+    Offset offset{};
+    Flip flip{Flip::none};
+    nlohmann::json extras;
+
+    std::string header() const override { return "PGP"; }
+    std::string schema_path() const override { return "/packets/schemas/PGP.schema.json"; }
+    nlohmann::json* extras_ptr() override { return &extras; }
+    const nlohmann::json* extras_ptr() const override { return &extras; }
+
+    std::vector<std::string> json_order() const override;
+    std::map<std::string, std::string> json_consts() const override;
+    std::vector<std::string> args() const override;
+    static PGP parse(const std::vector<std::string>& body);
+    nlohmann::ordered_json to_json_object() const override;
+    void from_json_object(const nlohmann::ordered_json& fields) override;
+};
+
 struct PGS : Outgoing {
     std::string layout{};
     int focus{-1};
