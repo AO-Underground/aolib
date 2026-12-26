@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToServer.schema.json",
+  "title": "PG",
+  "description": "Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}

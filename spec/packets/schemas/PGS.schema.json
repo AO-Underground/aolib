@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGS.schema.json",
+  "title": "PGS",
+  "description": "The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGS"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "speaker": {
+      "type": "integer",
+      "description": "Player who speaks; how they look is in the MS and the MEX.",
+      "default": -1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and for all but the speaker `name`, `emote`, `pos`, `x`, `y`, `flip` and `look`."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

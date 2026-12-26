@@ -46,6 +46,10 @@
     void OnMS(std::function<void(const MSToServer&)> h) { core()->on("MS", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<MSToServer>(sp)); }); }
     void SendMU(const MU& p) { core()->send(p); }
     void OnPE(std::function<void(const PE&)> h) { core()->on("PE", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PE>(sp)); }); }
+    void SendPG(const PGToClient& p) { core()->send(p); }
+    void OnPG(std::function<void(const PGToServer&)> h) { core()->on("PG", [h](std::any a) { auto sp = std::any_cast<std::shared_ptr<Outgoing>>(a); h(*std::dynamic_pointer_cast<PGToServer>(sp)); }); }
+    void SendPGI(const PGI& p) { core()->send(p); }
+    void SendPGS(const PGS& p) { core()->send(p); }
     void SendPN(const PN& p) { core()->send(p); }
     void SendPR(const PR& p) { core()->send(p); }
     void SendPU(const PU& p) { core()->send(p); }

@@ -2562,6 +2562,239 @@ func ParsePE(body []string) (*PE, error) {
 	return p, nil
 }
 
+// PGI: Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature.
+type PGI struct {
+	UID     int            `json:"uid"`
+	Name    string         `json:"name"`
+	Layout  string         `json:"layout"`
+	Members int            `json:"members"`
+	Seconds int            `json:"seconds"`
+	Extras  map[string]any `json:"-"`
+}
+
+func (p *PGI) Header() string { return "PGI" }
+
+func (p *PGI) jsonOrder() []string { return []string{"uid", "name", "layout", "members", "seconds"} }
+
+func (p *PGI) extras() *map[string]any { return &p.Extras }
+
+func (p *PGI) schemaPath() string { return "packets/schemas/PGI.schema.json" }
+
+func (p *PGI) applyDefaults() {
+	p.UID = -1
+}
+
+// NewPGI returns a PGI with the spec's defaults.
+func NewPGI() *PGI {
+	p := &PGI{}
+	p.applyDefaults()
+	return p
+}
+
+func (p *PGI) Args() []string {
+	var args []string
+	args = append(args, itoa(p.UID))
+	args = append(args, escapeFanta(p.Name))
+	args = append(args, escapeFanta(p.Layout))
+	args = append(args, itoa(p.Members))
+	args = append(args, itoa(p.Seconds))
+	return args
+}
+
+func ParsePGI(body []string) (*PGI, error) {
+	p := &PGI{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	if cursor < len(body) && get(cursor) != "" {
+		p.UID = atoiOrZero(get(cursor))
+	} else {
+		p.UID = -1
+	}
+	cursor++
+	p.Name = unescapeFanta(get(cursor))
+	cursor++
+	p.Layout = unescapeFanta(get(cursor))
+	cursor++
+	p.Members = atoiOrZero(get(cursor))
+	cursor++
+	p.Seconds = atoiOrZero(get(cursor))
+	cursor++
+	return p, nil
+}
+
+// PGS: The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.
+type PGS struct {
+	Layout  string         `json:"layout"`
+	Focus   int            `json:"focus"`
+	Speaker int            `json:"speaker"`
+	Members []string       `json:"members"`
+	Extras  map[string]any `json:"-"`
+}
+
+func (p *PGS) Header() string { return "PGS" }
+
+func (p *PGS) jsonOrder() []string { return []string{"layout", "focus", "speaker", "members"} }
+
+func (p *PGS) extras() *map[string]any { return &p.Extras }
+
+func (p *PGS) schemaPath() string { return "packets/schemas/PGS.schema.json" }
+
+func (p *PGS) applyDefaults() {
+	p.Focus = -1
+	p.Speaker = -1
+}
+
+// NewPGS returns a PGS with the spec's defaults.
+func NewPGS() *PGS {
+	p := &PGS{}
+	p.applyDefaults()
+	return p
+}
+
+func (p *PGS) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Layout))
+	args = append(args, itoa(p.Focus))
+	args = append(args, itoa(p.Speaker))
+	for _, v := range p.Members {
+		args = append(args, escapeFanta(v))
+	}
+	return args
+}
+
+func ParsePGS(body []string) (*PGS, error) {
+	p := &PGS{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Layout = unescapeFanta(get(cursor))
+	cursor++
+	if cursor < len(body) && get(cursor) != "" {
+		p.Focus = atoiOrZero(get(cursor))
+	} else {
+		p.Focus = -1
+	}
+	cursor++
+	if cursor < len(body) && get(cursor) != "" {
+		p.Speaker = atoiOrZero(get(cursor))
+	} else {
+		p.Speaker = -1
+	}
+	cursor++
+	p.Members = []string{}
+	for _, slot := range body[cursor:] {
+		p.Members = append(p.Members, unescapeFanta(slot))
+	}
+	cursor = len(body)
+	return p, nil
+}
+
+// PGToClient: The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature.
+type PGToClient struct {
+	Layout  string         `json:"layout"`
+	Admin   int            `json:"admin"`
+	Focus   int            `json:"focus"`
+	Members []string       `json:"members"`
+	Extras  map[string]any `json:"-"`
+}
+
+func (p *PGToClient) Header() string { return "PG" }
+
+func (p *PGToClient) jsonOrder() []string { return []string{"layout", "admin", "focus", "members"} }
+
+func (p *PGToClient) extras() *map[string]any { return &p.Extras }
+
+func (p *PGToClient) schemaPath() string { return "packets/schemas/PGToClient.schema.json" }
+
+func (p *PGToClient) applyDefaults() {
+	p.Admin = -1
+	p.Focus = -1
+}
+
+// NewPGToClient returns a PGToClient with the spec's defaults.
+func NewPGToClient() *PGToClient {
+	p := &PGToClient{}
+	p.applyDefaults()
+	return p
+}
+
+func (p *PGToClient) Args() []string {
+	var args []string
+	args = append(args, escapeFanta(p.Layout))
+	args = append(args, itoa(p.Admin))
+	args = append(args, itoa(p.Focus))
+	for _, v := range p.Members {
+		args = append(args, escapeFanta(v))
+	}
+	return args
+}
+
+func ParsePGToClient(body []string) (*PGToClient, error) {
+	p := &PGToClient{}
+	get := func(i int) string {
+		if i < len(body) {
+			return body[i]
+		}
+		return ""
+	}
+	cursor := 0
+	p.Layout = unescapeFanta(get(cursor))
+	cursor++
+	if cursor < len(body) && get(cursor) != "" {
+		p.Admin = atoiOrZero(get(cursor))
+	} else {
+		p.Admin = -1
+	}
+	cursor++
+	if cursor < len(body) && get(cursor) != "" {
+		p.Focus = atoiOrZero(get(cursor))
+	} else {
+		p.Focus = -1
+	}
+	cursor++
+	p.Members = []string{}
+	for _, slot := range body[cursor:] {
+		p.Members = append(p.Members, unescapeFanta(slot))
+	}
+	cursor = len(body)
+	return p, nil
+}
+
+// PGToServer: Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature.
+type PGToServer struct {
+	Extras map[string]any `json:"-"`
+}
+
+func (p *PGToServer) Header() string { return "PG" }
+
+func (p *PGToServer) jsonOrder() []string { return []string{} }
+
+func (p *PGToServer) extras() *map[string]any { return &p.Extras }
+
+func (p *PGToServer) schemaPath() string { return "packets/schemas/PGToServer.schema.json" }
+
+// NewPGToServer returns a PGToServer with the spec's defaults.
+func NewPGToServer() *PGToServer { return &PGToServer{} }
+
+func (p *PGToServer) Args() []string {
+	var args []string
+	return args
+}
+
+func ParsePGToServer(body []string) (*PGToServer, error) {
+	p := &PGToServer{}
+	return p, nil
+}
+
 // PN: Player count and server description, shown in the lobby.
 type PN struct {
 	PlayerCount       int            `json:"player_count"`

@@ -55,6 +55,10 @@ func (c *ClientSession) OnMS(h func(*MSToServer)) { c.s.on("MS", func(p any) { h
 func (c *ClientSession) SendMS(p *MSToClient)     { c.s.send(p) }
 func (c *ClientSession) SendMU(p *MU)             { c.s.send(p) }
 func (c *ClientSession) OnPE(h func(*PE))         { c.s.on("PE", func(p any) { h(p.(*PE)) }) }
+func (c *ClientSession) OnPG(h func(*PGToServer)) { c.s.on("PG", func(p any) { h(p.(*PGToServer)) }) }
+func (c *ClientSession) SendPG(p *PGToClient)     { c.s.send(p) }
+func (c *ClientSession) SendPGI(p *PGI)           { c.s.send(p) }
+func (c *ClientSession) SendPGS(p *PGS)           { c.s.send(p) }
 func (c *ClientSession) SendPN(p *PN)             { c.s.send(p) }
 func (c *ClientSession) SendPR(p *PR)             { c.s.send(p) }
 func (c *ClientSession) SendPU(p *PU)             { c.s.send(p) }

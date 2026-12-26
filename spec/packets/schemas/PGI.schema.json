@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGI.schema.json",
+  "title": "PGI",
+  "description": "Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGI"
+    },
+    "uid": {
+      "type": "integer",
+      "description": "Player who invites.",
+      "default": -1
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the player who invites.",
+      "default": ""
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "members": {
+      "type": "integer",
+      "description": "How many players are in the group now.",
+      "default": 0
+    },
+    "seconds": {
+      "type": "integer",
+      "description": "How long the invitation stays open; 0 when it is over.",
+      "default": 0
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

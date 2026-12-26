@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToClient.schema.json",
+  "title": "PG",
+  "description": "The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "admin": {
+      "type": "integer",
+      "description": "Player who may change the group.",
+      "default": -1
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and `pending` while they have not answered."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}

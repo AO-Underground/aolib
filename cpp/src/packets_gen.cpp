@@ -2289,6 +2289,187 @@ void PE::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("image")) image = j["image"].get<std::string>();
 }
 
+std::vector<std::string> PGI::json_order() const {
+    return {"uid", "name", "layout", "members", "seconds"};
+}
+
+std::map<std::string, std::string> PGI::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> PGI::args() const {
+    std::vector<std::string> args;
+    args.push_back(std::to_string(uid));
+    args.push_back(escape_fanta(name));
+    args.push_back(escape_fanta(layout));
+    args.push_back(std::to_string(members));
+    args.push_back(std::to_string(seconds));
+    return args;
+}
+
+PGI PGI::parse(const std::vector<std::string>& body) {
+    PGI p;
+    std::size_t cursor = 0;
+    if (cursor < body.size() && !body[cursor].empty()) p.uid = parse_wire_int(body[cursor], "uid");
+    cursor++;
+    if (cursor < body.size()) p.name = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size()) p.layout = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.members = parse_wire_int(body[cursor], "members");
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.seconds = parse_wire_int(body[cursor], "seconds");
+    cursor++;
+    return p;
+}
+
+nlohmann::ordered_json PGI::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["uid"] = uid;
+    j["name"] = name;
+    j["layout"] = layout;
+    j["members"] = members;
+    j["seconds"] = seconds;
+    return j;
+}
+
+void PGI::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("uid")) uid = j["uid"].get<int>();
+    if (j.contains("name")) name = j["name"].get<std::string>();
+    if (j.contains("layout")) layout = j["layout"].get<std::string>();
+    if (j.contains("members")) members = j["members"].get<int>();
+    if (j.contains("seconds")) seconds = j["seconds"].get<int>();
+}
+
+std::vector<std::string> PGS::json_order() const {
+    return {"layout", "focus", "speaker", "members"};
+}
+
+std::map<std::string, std::string> PGS::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> PGS::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(layout));
+    args.push_back(std::to_string(focus));
+    args.push_back(std::to_string(speaker));
+    for (const auto& v : members) args.push_back(escape_fanta(v));
+    return args;
+}
+
+PGS PGS::parse(const std::vector<std::string>& body) {
+    PGS p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.layout = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.focus = parse_wire_int(body[cursor], "focus");
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.speaker = parse_wire_int(body[cursor], "speaker");
+    cursor++;
+    for (std::size_t i = cursor; i < body.size(); ++i) p.members.push_back(unescape_fanta(body[i]));
+    cursor = body.size();
+    return p;
+}
+
+nlohmann::ordered_json PGS::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["layout"] = layout;
+    j["focus"] = focus;
+    j["speaker"] = speaker;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : members) a.push_back(v);
+        j["members"] = a;
+    }
+    return j;
+}
+
+void PGS::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("layout")) layout = j["layout"].get<std::string>();
+    if (j.contains("focus")) focus = j["focus"].get<int>();
+    if (j.contains("speaker")) speaker = j["speaker"].get<int>();
+    if (j.contains("members")) members = j["members"].get<std::vector<std::string>>();
+}
+
+std::vector<std::string> PGToClient::json_order() const {
+    return {"layout", "admin", "focus", "members"};
+}
+
+std::map<std::string, std::string> PGToClient::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> PGToClient::args() const {
+    std::vector<std::string> args;
+    args.push_back(escape_fanta(layout));
+    args.push_back(std::to_string(admin));
+    args.push_back(std::to_string(focus));
+    for (const auto& v : members) args.push_back(escape_fanta(v));
+    return args;
+}
+
+PGToClient PGToClient::parse(const std::vector<std::string>& body) {
+    PGToClient p;
+    std::size_t cursor = 0;
+    if (cursor < body.size()) p.layout = unescape_fanta(body[cursor]);
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.admin = parse_wire_int(body[cursor], "admin");
+    cursor++;
+    if (cursor < body.size() && !body[cursor].empty()) p.focus = parse_wire_int(body[cursor], "focus");
+    cursor++;
+    for (std::size_t i = cursor; i < body.size(); ++i) p.members.push_back(unescape_fanta(body[i]));
+    cursor = body.size();
+    return p;
+}
+
+nlohmann::ordered_json PGToClient::to_json_object() const {
+    nlohmann::ordered_json j;
+    j["layout"] = layout;
+    j["admin"] = admin;
+    j["focus"] = focus;
+    {
+        nlohmann::ordered_json a = nlohmann::ordered_json::array();
+        for (const auto& v : members) a.push_back(v);
+        j["members"] = a;
+    }
+    return j;
+}
+
+void PGToClient::from_json_object(const nlohmann::ordered_json& j) {
+    if (j.contains("layout")) layout = j["layout"].get<std::string>();
+    if (j.contains("admin")) admin = j["admin"].get<int>();
+    if (j.contains("focus")) focus = j["focus"].get<int>();
+    if (j.contains("members")) members = j["members"].get<std::vector<std::string>>();
+}
+
+std::vector<std::string> PGToServer::json_order() const {
+    return {};
+}
+
+std::map<std::string, std::string> PGToServer::json_consts() const {
+    return {};
+}
+
+std::vector<std::string> PGToServer::args() const {
+    std::vector<std::string> args;
+    return args;
+}
+
+PGToServer PGToServer::parse(const std::vector<std::string>& body) {
+    PGToServer p;
+    std::size_t cursor = 0;
+    return p;
+}
+
+nlohmann::ordered_json PGToServer::to_json_object() const {
+    nlohmann::ordered_json j;
+    return j;
+}
+
+void PGToServer::from_json_object(const nlohmann::ordered_json& j) {
+}
+
 std::vector<std::string> PN::json_order() const {
     return {"player_count", "max_players", "server_description"};
 }

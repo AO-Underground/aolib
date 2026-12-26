@@ -2347,6 +2347,153 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
   "x-receiver": "server"
 }
 )AOLIB")},
+        {"/packets/schemas/PGI.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGI.schema.json",
+  "title": "PGI",
+  "description": "Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGI"
+    },
+    "uid": {
+      "type": "integer",
+      "description": "Player who invites.",
+      "default": -1
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the player who invites.",
+      "default": ""
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "members": {
+      "type": "integer",
+      "description": "How many players are in the group now.",
+      "default": 0
+    },
+    "seconds": {
+      "type": "integer",
+      "description": "How long the invitation stays open; 0 when it is over.",
+      "default": 0
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/PGS.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGS.schema.json",
+  "title": "PGS",
+  "description": "The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGS"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "speaker": {
+      "type": "integer",
+      "description": "Player who speaks; how they look is in the MS and the MEX.",
+      "default": -1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and for all but the speaker `name`, `emote`, `pos`, `x`, `y`, `flip` and `look`."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/PGToClient.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToClient.schema.json",
+  "title": "PG",
+  "description": "The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "admin": {
+      "type": "integer",
+      "description": "Player who may change the group.",
+      "default": -1
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and `pending` while they have not answered."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+)AOLIB")},
+        {"/packets/schemas/PGToServer.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToServer.schema.json",
+  "title": "PG",
+  "description": "Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+)AOLIB")},
         {"/packets/schemas/PN.schema.json", nlohmann::ordered_json::parse(R"AOLIB({
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/packets/schemas/PN.schema.json",
