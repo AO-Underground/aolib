@@ -24,6 +24,11 @@
       "description": "Player with the main stage in the `commentary` layout.",
       "default": -1
     },
+    "name": {
+      "type": "string",
+      "description": "Name that the admin gave the group; empty when it has none.",
+      "default": ""
+    },
     "members": {
       "type": "array",
       "items": {

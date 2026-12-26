@@ -2569,12 +2569,15 @@ type PGI struct {
 	Layout  string         `json:"layout"`
 	Members int            `json:"members"`
 	Seconds int            `json:"seconds"`
+	Group   string         `json:"group"`
 	Extras  map[string]any `json:"-"`
 }
 
 func (p *PGI) Header() string { return "PGI" }
 
-func (p *PGI) jsonOrder() []string { return []string{"uid", "name", "layout", "members", "seconds"} }
+func (p *PGI) jsonOrder() []string {
+	return []string{"uid", "name", "layout", "members", "seconds", "group"}
+}
 
 func (p *PGI) extras() *map[string]any { return &p.Extras }
 
@@ -2598,6 +2601,7 @@ func (p *PGI) Args() []string {
 	args = append(args, escapeFanta(p.Layout))
 	args = append(args, itoa(p.Members))
 	args = append(args, itoa(p.Seconds))
+	args = append(args, escapeFanta(p.Group))
 	return args
 }
 
@@ -2623,6 +2627,8 @@ func ParsePGI(body []string) (*PGI, error) {
 	p.Members = atoiOrZero(get(cursor))
 	cursor++
 	p.Seconds = atoiOrZero(get(cursor))
+	cursor++
+	p.Group = unescapeFanta(get(cursor))
 	cursor++
 	return p, nil
 }
@@ -2703,13 +2709,16 @@ type PGToClient struct {
 	Layout  string         `json:"layout"`
 	Admin   int            `json:"admin"`
 	Focus   int            `json:"focus"`
+	Name    string         `json:"name"`
 	Members []string       `json:"members"`
 	Extras  map[string]any `json:"-"`
 }
 
 func (p *PGToClient) Header() string { return "PG" }
 
-func (p *PGToClient) jsonOrder() []string { return []string{"layout", "admin", "focus", "members"} }
+func (p *PGToClient) jsonOrder() []string {
+	return []string{"layout", "admin", "focus", "name", "members"}
+}
 
 func (p *PGToClient) extras() *map[string]any { return &p.Extras }
 
@@ -2732,6 +2741,7 @@ func (p *PGToClient) Args() []string {
 	args = append(args, escapeFanta(p.Layout))
 	args = append(args, itoa(p.Admin))
 	args = append(args, itoa(p.Focus))
+	args = append(args, escapeFanta(p.Name))
 	for _, v := range p.Members {
 		args = append(args, escapeFanta(v))
 	}
@@ -2760,6 +2770,8 @@ func ParsePGToClient(body []string) (*PGToClient, error) {
 	} else {
 		p.Focus = -1
 	}
+	cursor++
+	p.Name = unescapeFanta(get(cursor))
 	cursor++
 	p.Members = []string{}
 	for _, slot := range body[cursor:] {

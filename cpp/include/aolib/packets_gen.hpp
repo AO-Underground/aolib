@@ -1011,6 +1011,7 @@ struct PGI : Outgoing {
     std::string layout{};
     int members{0};
     int seconds{0};
+    std::string group{};
     nlohmann::json extras;
 
     std::string header() const override { return "PGI"; }
@@ -1050,6 +1051,7 @@ struct PGToClient : Outgoing {
     std::string layout{};
     int admin{-1};
     int focus{-1};
+    std::string name{};
     std::vector<std::string> members{};
     nlohmann::json extras;
 

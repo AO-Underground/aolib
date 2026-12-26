@@ -2382,6 +2382,11 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "type": "integer",
       "description": "How long the invitation stays open; 0 when it is over.",
       "default": 0
+    },
+    "group": {
+      "type": "string",
+      "description": "Name of the group; empty when it has none.",
+      "default": ""
     }
   },
   "required": [
@@ -2458,6 +2463,11 @@ const std::map<std::string, nlohmann::ordered_json>& spec_schemas() {
       "type": "integer",
       "description": "Player with the main stage in the `commentary` layout.",
       "default": -1
+    },
+    "name": {
+      "type": "string",
+      "description": "Name that the admin gave the group; empty when it has none.",
+      "default": ""
     },
     "members": {
       "type": "array",

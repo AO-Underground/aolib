@@ -2290,7 +2290,7 @@ void PE::from_json_object(const nlohmann::ordered_json& j) {
 }
 
 std::vector<std::string> PGI::json_order() const {
-    return {"uid", "name", "layout", "members", "seconds"};
+    return {"uid", "name", "layout", "members", "seconds", "group"};
 }
 
 std::map<std::string, std::string> PGI::json_consts() const {
@@ -2304,6 +2304,7 @@ std::vector<std::string> PGI::args() const {
     args.push_back(escape_fanta(layout));
     args.push_back(std::to_string(members));
     args.push_back(std::to_string(seconds));
+    args.push_back(escape_fanta(group));
     return args;
 }
 
@@ -2320,6 +2321,8 @@ PGI PGI::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.seconds = parse_wire_int(body[cursor], "seconds");
     cursor++;
+    if (cursor < body.size()) p.group = unescape_fanta(body[cursor]);
+    cursor++;
     return p;
 }
 
@@ -2330,6 +2333,7 @@ nlohmann::ordered_json PGI::to_json_object() const {
     j["layout"] = layout;
     j["members"] = members;
     j["seconds"] = seconds;
+    j["group"] = group;
     return j;
 }
 
@@ -2339,6 +2343,7 @@ void PGI::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("layout")) layout = j["layout"].get<std::string>();
     if (j.contains("members")) members = j["members"].get<int>();
     if (j.contains("seconds")) seconds = j["seconds"].get<int>();
+    if (j.contains("group")) group = j["group"].get<std::string>();
 }
 
 std::vector<std::string> PGS::json_order() const {
@@ -2393,7 +2398,7 @@ void PGS::from_json_object(const nlohmann::ordered_json& j) {
 }
 
 std::vector<std::string> PGToClient::json_order() const {
-    return {"layout", "admin", "focus", "members"};
+    return {"layout", "admin", "focus", "name", "members"};
 }
 
 std::map<std::string, std::string> PGToClient::json_consts() const {
@@ -2405,6 +2410,7 @@ std::vector<std::string> PGToClient::args() const {
     args.push_back(escape_fanta(layout));
     args.push_back(std::to_string(admin));
     args.push_back(std::to_string(focus));
+    args.push_back(escape_fanta(name));
     for (const auto& v : members) args.push_back(escape_fanta(v));
     return args;
 }
@@ -2418,6 +2424,8 @@ PGToClient PGToClient::parse(const std::vector<std::string>& body) {
     cursor++;
     if (cursor < body.size() && !body[cursor].empty()) p.focus = parse_wire_int(body[cursor], "focus");
     cursor++;
+    if (cursor < body.size()) p.name = unescape_fanta(body[cursor]);
+    cursor++;
     for (std::size_t i = cursor; i < body.size(); ++i) p.members.push_back(unescape_fanta(body[i]));
     cursor = body.size();
     return p;
@@ -2428,6 +2436,7 @@ nlohmann::ordered_json PGToClient::to_json_object() const {
     j["layout"] = layout;
     j["admin"] = admin;
     j["focus"] = focus;
+    j["name"] = name;
     {
         nlohmann::ordered_json a = nlohmann::ordered_json::array();
         for (const auto& v : members) a.push_back(v);
@@ -2440,6 +2449,7 @@ void PGToClient::from_json_object(const nlohmann::ordered_json& j) {
     if (j.contains("layout")) layout = j["layout"].get<std::string>();
     if (j.contains("admin")) admin = j["admin"].get<int>();
     if (j.contains("focus")) focus = j["focus"].get<int>();
+    if (j.contains("name")) name = j["name"].get<std::string>();
     if (j.contains("members")) members = j["members"].get<std::vector<std::string>>();
 }
 
