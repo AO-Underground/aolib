@@ -12,9 +12,14 @@ framing layer carries). Per-property semantics come from the JSON Schema:
                          ``x-fanta-unescape-amp: true`` tolerates the legacy
                          ``<and>`` form on decode. With ``x-wire-bits``, one
                          integer slot of OR'd flags.
-  ``"array"``            greedy, consumes all remaining slots
+  ``"array"``            greedy, consumes all remaining slots; one slot when it
+                         has an ``x-fanta-separator``
   ``const``              emitted as the const value; on decode the slot is
                          consumed but the schema-fixed value is used
+
+A property that is neither required nor defaulted is optional: absent and empty
+are different. ``x-fanta-suffix-of``, ``x-fanta-min-slots`` and
+``x-fanta-unknown`` are described in ``spec/README.md``.
 
 Custom packets register a codec via ``x-fanta-codec`` at the schema level
 (ARUP, RT). The codec gets the raw args and returns the partial packet (and
@@ -179,14 +184,42 @@ def _suffix_of(props: Dict[str, Any], base: str) -> Optional[Tuple[str, Dict[str
     return None
 
 
+def _suffix_separator(sub: Dict[str, Any]) -> str:
+    return sub.get("x-fanta-suffix-separator", "^")
+
+
 def _suffix_wire_of(schema: Dict[str, Any], value: Any) -> str:
     w = _wire_int_of(schema, value)
-    return w if w is not None else str(value)
+    return w if w is not None else _encode_scalar(json_type(schema), value)
+
+
+def _has_suffix(schema: Dict[str, Any], value: Any) -> bool:
+    """Whether a suffix value is written: not its default, or, without one, set and not empty."""
+    if "default" in schema:
+        return value != schema["default"]
+    return value is not None and value != ""
+
+
+def is_optional(schema: Dict[str, Any], name: str) -> bool:
+    """Whether a packet can leave ``name`` out: neither required nor defaulted."""
+    sub = schema["properties"][name]
+    return name not in schema.get("required", []) and "default" not in sub and "const" not in sub
+
+
+def is_json_only(schema: Dict[str, Any]) -> bool:
+    return schema.get("x-json-only") is True
+
+
+def _is_greedy_array(sub: Dict[str, Any]) -> bool:
+    return json_type(sub) == "array" and "x-fanta-separator" not in sub
 
 
 # --- Per-property token codecs. ---
 
-_INT_RE = re.compile(r"-?\d+")
+_INT_RE = re.compile(r"-?[0-9]+")
+_SIGNED_INT_RE = re.compile(r"[+-]?[0-9]+")
+# AO2-Client reads numbers into a 32-bit int.
+_INT_MIN, _INT_MAX = -(2**31), 2**31 - 1
 
 
 def _number(token: str) -> Any:
@@ -233,6 +266,40 @@ def _decode_scalar(t: Optional[str], token: str, name: str) -> Any:
     return token
 
 
+def _int_that_fits(token: str) -> Optional[int]:
+    # The length check keeps int() away from texts of thousands of digits, which it refuses.
+    if not _SIGNED_INT_RE.fullmatch(token) or len(token.lstrip("+-").lstrip("0")) > 10:
+        return None
+    n = int(token)
+    return n if _INT_MIN <= n <= _INT_MAX else None
+
+
+def _decode_or_unknown(schema: Dict[str, Any], token: str, name: str, base_id: str) -> Any:
+    """Decode a slot with ``x-fanta-unknown``: what does not fit its type reads as that value."""
+    unknown = schema["x-fanta-unknown"]
+    w = _wire_ints(schema)
+    if w:
+        if not _SIGNED_INT_RE.fullmatch(token):
+            raise AolibError(f"Invalid enum wire value for field '{name}': {token!r}")
+        n = _int_that_fits(token)
+        return schema["enum"][w.index(n)] if n in w else unknown
+
+    t = json_type(schema)
+    if t == "boolean":
+        return token == "1" if token in ("0", "1") else unknown
+    if t in ("integer", "number"):
+        n = _int_that_fits(token)
+        return unknown if n is None else n
+    if t == "object":
+        marked = {
+            k: {**resolve_ref(sub, base_id), "x-fanta-unknown": unknown}
+            for k, sub in schema.get("properties", {}).items()
+        }
+        plain = {k: v for k, v in schema.items() if k != "x-fanta-unknown"}
+        return decode_token({**plain, "properties": marked}, token, name, base_id)
+    raise AolibError(f"fanta: x-fanta-unknown does not apply to field '{name}'")
+
+
 def encode_token(raw_schema: Dict[str, Any], value: Any, base_id: str) -> str:
     schema = resolve_ref(raw_schema, base_id)
     if "const" in schema:
@@ -246,7 +313,14 @@ def encode_token(raw_schema: Dict[str, Any], value: Any, base_id: str) -> str:
     if t == "array":
         items = schema.get("items", {})
         vals = value if value is not None else []
-        return "&".join(encode_token(items, v, base_id) for v in vals)
+        tokens = [encode_token(items, v, base_id) for v in vals]
+        sep = schema.get("x-fanta-separator")
+        if sep is None:
+            return "&".join(tokens)
+        for token in tokens:
+            if sep in token:
+                raise AolibError(f"fanta: list item {token!r} contains the separator {sep!r}")
+        return sep.join(tokens)
 
     bits = _wire_bits(schema)
     if bits:
@@ -276,6 +350,9 @@ def decode_token(raw_schema: Dict[str, Any], token: str, name: str, base_id: str
     if "const" in schema:
         return schema["const"]
 
+    if "x-fanta-unknown" in schema:
+        return _decode_or_unknown(schema, token, name, base_id)
+
     enum_value = _enum_from_wire_int(schema, token, name)
     if enum_value is not None:
         return enum_value
@@ -287,7 +364,7 @@ def decode_token(raw_schema: Dict[str, Any], token: str, name: str, base_id: str
             return []
         return [
             decode_token(items, v, f"{name}[{i}]", base_id)
-            for i, v in enumerate(token.split("&"))
+            for i, v in enumerate(token.split(schema.get("x-fanta-separator", "&")))
         ]
 
     bits = _wire_bits(schema)
@@ -327,11 +404,13 @@ def decode_token(raw_schema: Dict[str, Any], token: str, name: str, base_id: str
 # --- Args-list walker (top-level). ---
 
 def to_fanta_args(schema: Dict[str, Any], packet: Dict[str, Any]) -> List[str]:
+    if is_json_only(schema):
+        raise AolibError(f"fanta: {schema.get('title', '<packet>')} has no FantaCode form; encode it as JSON")
     if schema.get("x-fanta-codec"):
         return _get_codec(schema["x-fanta-codec"]).encode_fanta(packet)
 
     base_id = schema.get("$id", "")
-    args: List[str] = []
+    args: List[Optional[str]] = []  # None is an optional property left out
     props = schema.get("properties", {})
     for name, sub in props.items():
         if name == "$header":
@@ -339,7 +418,11 @@ def to_fanta_args(schema: Dict[str, Any], packet: Dict[str, Any]) -> List[str]:
         if sub.get("x-fanta-suffix-of"):
             continue
 
-        if json_type(sub) == "array":
+        if packet.get(name) is None and is_optional(schema, name):
+            args.append(None)
+            continue
+
+        if _is_greedy_array(sub):
             items = packet.get(name) or []
             elem = sub.get("items", {})
             for item in items:
@@ -352,17 +435,27 @@ def to_fanta_args(schema: Dict[str, Any], packet: Dict[str, Any]) -> List[str]:
             sfx_resolved = resolve_ref(sfx_sub, base_id)
             base = encode_token(sub, packet.get(name), base_id)
             base_default = resolve_ref(sub, base_id).get("default")
-            if packet.get(name) != base_default and packet.get(sfx_name) != sfx_resolved.get("default"):
-                args.append(f"{base}^{_suffix_wire_of(sfx_resolved, packet.get(sfx_name))}")
+            sfx_value = packet.get(sfx_name)
+            if packet.get(name) != base_default and _has_suffix(sfx_resolved, sfx_value):
+                args.append(base + _suffix_separator(sfx_sub) + _suffix_wire_of(sfx_resolved, sfx_value))
             else:
                 args.append(base)
             continue
 
         args.append(encode_token(sub, packet.get(name), base_id))
-    return args
+
+    while args and args[-1] is None:
+        args.pop()
+    return [arg or "" for arg in args]
 
 
 def from_fanta_args(schema: Dict[str, Any], args: List[str]) -> Dict[str, Any]:
+    title = schema.get("title", "<packet>")
+    if is_json_only(schema):
+        raise AolibError(f"fanta: {title} has no FantaCode form")
+    min_slots = schema.get("x-fanta-min-slots", 0)
+    if len(args) < min_slots:
+        raise AolibError(f"fanta: {title} needs at least {min_slots} fields, got {len(args)}")
     if schema.get("x-fanta-codec"):
         return _get_codec(schema["x-fanta-codec"]).decode_fanta(args)
 
@@ -376,7 +469,7 @@ def from_fanta_args(schema: Dict[str, Any], args: List[str]) -> Dict[str, Any]:
         if sub.get("x-fanta-suffix-of"):
             continue
 
-        if json_type(sub) == "array":
+        if _is_greedy_array(sub):
             elem = sub.get("items", {})
             result[name] = [
                 decode_token(elem, token, f"{name}[{i}]", base_id)
@@ -396,12 +489,14 @@ def from_fanta_args(schema: Dict[str, Any], args: List[str]) -> Dict[str, Any]:
         entry = _suffix_of(props, name)
         if entry is not None:
             sfx_name, sfx_sub = entry
-            i = token.find("^")
-            if i >= 0:
-                result[name] = decode_token(sub, token[:i], name, base_id)
-                result[sfx_name] = decode_token(sfx_sub, token[i + 1 :], sfx_name, base_id)
-            else:
-                result[name] = decode_token(sub, token, name, base_id)
+            base, found, suffix = unescape_fanta(token).partition(_suffix_separator(sfx_sub))
+            result[name] = decode_token(sub, base, name, base_id)
+            if found:
+                # The slot is already unescaped, so a text suffix is taken as it is.
+                is_text = json_type(resolve_ref(sfx_sub, base_id)) == "string" and not _wire_ints(
+                    resolve_ref(sfx_sub, base_id)
+                )
+                result[sfx_name] = suffix if is_text else decode_token(sfx_sub, suffix, sfx_name, base_id)
             continue
 
         result[name] = decode_token(sub, token, name, base_id)

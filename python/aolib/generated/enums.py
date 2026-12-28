@@ -68,6 +68,7 @@ class PlayerDataType(str, Enum):
     char_name = 'char_name'
     showname = 'showname'
     area_id = 'area_id'
+    ipid = 'ipid'
 
 class PlayerListUpdate(str, Enum):
     """PR packet update type: add or remove a player from the playerlist."""
@@ -92,7 +93,7 @@ class ShoutModifier(str, Enum):
     custom = 'custom'
 
 class Side(str, Enum):
-    """Character position. Wire values are the lowercase 3-letter codes."""
+    """Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes."""
     def_ = 'def'
     pro = 'pro'
     hld = 'hld'

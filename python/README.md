@@ -62,8 +62,23 @@ header = wire.read_header(frame)
 ```
 
 Enums are `str, Enum`; shared object types (`Offset`, `Effect`, `MusicEffects`)
-are `TypedDict` aliases. The packet `TypedDict`s and the `c2s`/`s2c` direction
+are `TypedDict` aliases. A position (`side`) is any text; the `Side` members are the
+known ones. A field that is neither required nor defaulted (`position` of `BN`;
+`custom_shout`, `blip_name` and `slide` of `MS`) is missing from the dict when the
+packet leaves it out, which is not the same as empty. The packet `TypedDict`s and the `c2s`/`s2c` direction
 maps live under `aolib.packets`.
+
+An MS to the client with fewer than 15 fields is refused. In the same MS, an
+unknown number in an enum field, a yes/no slot other than `1` and a number that is
+none read as AO2-Client treats them (`x-fanta-unknown` in the spec); only a
+`char_id` that is no number is refused.
+
+`GP` has no FantaCode form: encoding it as FantaCode raises, and a session reports a
+FantaCode frame with its header as unknown.
+
+`aolib.split_player_mark(frame)` splits Akashi's `@<player>#` mark off a FantaCode or
+JSON frame and returns `(player, packet)`, with `None` as the player of an unmarked
+frame. `aolib.add_player_mark(player, packet)` puts one in front.
 
 ## Sessions
 

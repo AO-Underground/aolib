@@ -13,6 +13,7 @@ class MusicEffects(TypedDict):
     fade_in: bool
     fade_out: bool
     sync_position: bool
+    no_repeat: bool
 
 class Offset(TypedDict):
     """Integer (x, y) screen-coordinate pair carried in MS offset / paired_offset slots."""

@@ -26,6 +26,7 @@ from .custom import decode_custom, encode_custom
 from .decode import decode, read_header
 from .encode import encode
 from .errors import AolibError
+from .fanta import is_json_only
 from .generated.packets import c2s_schemas, s2c_schemas
 
 
@@ -102,7 +103,7 @@ class _Session:
             return
 
         schema = self.inbound.get(header)
-        if schema is None:
+        if schema is None or (is_json_only(schema) and not wire.startswith("{")):
             self._fire(self.cfg.on_unknown_header, header, wire)
             return
         try:

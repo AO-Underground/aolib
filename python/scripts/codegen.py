@@ -53,10 +53,12 @@ def member_name(value: str) -> str:
     return value + "_" if keyword.iskeyword(value) else value
 
 
-def field_type(schema: Dict, enum_names, type_names) -> str:
+def field_type(schema: Dict, enum_names, type_names, open_names=frozenset()) -> str:
     ref = schema.get("$ref")
     if ref:
         name = ref_name(ref)
+        if name in open_names:
+            return "str"
         if name in enum_names or name in type_names:
             return name
     t = schema.get("type")
@@ -71,10 +73,15 @@ def field_type(schema: Dict, enum_names, type_names) -> str:
     if t == "number":
         return "float"
     if t == "array":
-        return f"List[{field_type(schema.get('items', {}), enum_names, type_names)}]"
+        return f"List[{field_type(schema.get('items', {}), enum_names, type_names, open_names)}]"
     if t == "object":
         return "Dict[str, Any]"
     return "Any"
+
+
+def enum_values(schema: Dict) -> List[str]:
+    """The named values of an enum, or of free text with ``x-known-values``."""
+    return schema.get("enum") or schema.get("x-known-values") or []
 
 
 def load_types():
@@ -83,7 +90,7 @@ def load_types():
     for filename in list_files(TYPES_DIR):
         name = basename(filename)
         schema = load_json(TYPES_DIR / filename)
-        if "enum" in schema:
+        if enum_values(schema):
             enums[name] = schema
         else:
             types[name] = schema
@@ -104,7 +111,7 @@ def emit_enums(enums: Dict[str, Dict]) -> str:
         desc = schema.get("description", "").strip()
         lines.append(f"class {name}(str, Enum):\n")
         lines.append(f'    """{desc}"""\n')
-        for value in schema.get("enum", []):
+        for value in enum_values(schema):
             lines.append(f"    {member_name(value)} = {value!r}\n")
         lines.append("\n")
     return "".join(lines)
@@ -137,6 +144,7 @@ def emit_schemas(enums: Dict[str, Dict], types: Dict[str, Dict], packets: Dict[s
 def emit_packets(packets: Dict[str, Dict], enums: Dict[str, Dict], types: Dict[str, Dict]) -> str:
     enum_names = set(enums)
     type_names = set(types)
+    open_names = {name for name, schema in enums.items() if "x-known-values" in schema}
 
     c2s: Dict[str, str] = {}
     s2c: Dict[str, str] = {}
@@ -149,7 +157,7 @@ def emit_packets(packets: Dict[str, Dict], enums: Dict[str, Dict], types: Dict[s
             s2c[header] = name
 
     lines = [HEADER, "from typing import Any, Dict, List, TypedDict\n", "\n"]
-    lines.append("from .enums import " + ", ".join(sorted(enum_names)) + "\n")
+    lines.append("from .enums import " + ", ".join(sorted(enum_names - open_names)) + "\n")
     lines.append("from .types import " + ", ".join(sorted(type_names)) + "\n")
     schema_names = sorted(
         [f"{n}EnumSchema" for n in enums]
@@ -183,7 +191,7 @@ def emit_packets(packets: Dict[str, Dict], enums: Dict[str, Dict], types: Dict[s
         for pname, psub in schema.get("properties", {}).items():
             if pname == "$header" or "const" in psub:
                 continue
-            lines.append(f"    {pname}: {field_type(psub, enum_names, type_names)}\n")
+            lines.append(f"    {pname}: {field_type(psub, enum_names, type_names, open_names)}\n")
         lines.append("\n")
 
     return "".join(lines)

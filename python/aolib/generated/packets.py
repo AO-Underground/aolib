@@ -2,9 +2,9 @@
 
 from typing import Any, Dict, List, TypedDict
 
-from .enums import AreaUpdateType, AuthState, CharAvailability, DeskModifier, EmoteModifier, Flip, JudgeState, MusicChannel, PenaltyBar, PlayerDataType, PlayerListUpdate, RTAnimation, ShoutModifier, Side, TextColor, TimerCommand
+from .enums import AreaUpdateType, AuthState, CharAvailability, DeskModifier, EmoteModifier, Flip, JudgeState, MusicChannel, PenaltyBar, PlayerDataType, PlayerListUpdate, RTAnimation, ShoutModifier, TextColor, TimerCommand
 from .types import Effect, MusicEffects, Offset
-from .schemas import ARUPSchema, ASSSchema, AUTHSchema, AreaUpdateTypeEnumSchema, AuthStateEnumSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHECKSchema, CHSchema, CISchema, CTToClientSchema, CTToServerSchema, CharAvailabilityEnumSchema, CharsCheckSchema, DESchema, DONESchema, DeskModifierEnumSchema, EESchema, EISchema, EMSchema, EffectTypeSchema, EmoteModifierEnumSchema, FASchema, FLSchema, FMSchema, FlipEnumSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, JudgeStateEnumSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MSToClientSchema, MSToServerSchema, MusicChannelEnumSchema, MusicEffectsTypeSchema, OffsetTypeSchema, PESchema, PNSchema, PRSchema, PUSchema, PVSchema, PenaltyBarEnumSchema, PlayerDataTypeEnumSchema, PlayerListUpdateEnumSchema, RCSchema, RDSchema, RMCSchema, RMSchema, RTAnimationEnumSchema, RTToClientSchema, RTToServerSchema, SCSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STSchema, ShoutModifierEnumSchema, SideEnumSchema, TISchema, TextColorEnumSchema, TimerCommandEnumSchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, decryptorSchema
+from .schemas import APToClientSchema, APToServerSchema, ARUPSchema, ASSSchema, AUTHSchema, AreaUpdateTypeEnumSchema, AuthStateEnumSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHECKSchema, CHSchema, CISchema, CMDSchema, CMLToClientSchema, CMLToServerSchema, CTToClientSchema, CTToServerSchema, CharAvailabilityEnumSchema, CharsCheckSchema, DESchema, DONESchema, DeskModifierEnumSchema, EESchema, EISchema, EMSchema, EffectTypeSchema, EmoteModifierEnumSchema, FASchema, FLSchema, FMSchema, FlipEnumSchema, GPSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, JudgeStateEnumSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MEXToClientSchema, MEXToServerSchema, MSToClientSchema, MSToServerSchema, MUSchema, MusicChannelEnumSchema, MusicEffectsTypeSchema, OffsetTypeSchema, PESchema, PGISchema, PGPSchema, PGSSchema, PGToClientSchema, PGToServerSchema, PNSchema, PRSchema, PUSchema, PVSchema, PenaltyBarEnumSchema, PlayerDataTypeEnumSchema, PlayerListUpdateEnumSchema, RCSchema, RDSchema, RMCSchema, RMSchema, RPSchema, RTAnimationEnumSchema, RTToClientSchema, RTToServerSchema, SCSchema, SDSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STLToClientSchema, STLToServerSchema, STSchema, ShoutModifierEnumSchema, SideEnumSchema, TISchema, TextColorEnumSchema, TimerCommandEnumSchema, UMSchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, checkconnectionSchema, decryptorSchema
 
 
 Packet = TypedDict("Packet", {"$header": str, "$extras": Dict[str, Any]}, total=False)
@@ -13,9 +13,12 @@ enum_schemas = [AreaUpdateTypeEnumSchema, AuthStateEnumSchema, CharAvailabilityE
 type_schemas = [EffectTypeSchema, MusicEffectsTypeSchema, OffsetTypeSchema]
 
 c2s_schemas: Dict[str, Dict[str, Any]] = {
+    'AP': APToServerSchema,
     'CASEA': CASEAToServerSchema,
     'CC': CCSchema,
     'CH': CHSchema,
+    'CMD': CMDSchema,
+    'CML': CMLToServerSchema,
     'CT': CTToServerSchema,
     'DE': DESchema,
     'EE': EESchema,
@@ -24,18 +27,24 @@ c2s_schemas: Dict[str, Dict[str, Any]] = {
     'ID': IDToServerSchema,
     'MA': MASchema,
     'MC': MCToServerSchema,
+    'MEX': MEXToServerSchema,
     'MS': MSToServerSchema,
     'PE': PESchema,
+    'PG': PGToServerSchema,
+    'PGP': PGPSchema,
     'RC': RCSchema,
     'RD': RDSchema,
     'RM': RMSchema,
+    'RP': RPSchema,
     'RT': RTToServerSchema,
     'SETCASE': SETCASESchema,
+    'STL': STLToServerSchema,
     'ZZ': ZZToServerSchema,
     'askchaa': askchaaSchema,
 }
 
 s2c_schemas: Dict[str, Dict[str, Any]] = {
+    'AP': APToClientSchema,
     'ARUP': ARUPSchema,
     'ASS': ASSSchema,
     'AUTH': AUTHSchema,
@@ -45,6 +54,7 @@ s2c_schemas: Dict[str, Dict[str, Any]] = {
     'CASEA': CASEAToClientSchema,
     'CHECK': CHECKSchema,
     'CI': CISchema,
+    'CML': CMLToClientSchema,
     'CT': CTToClientSchema,
     'CharsCheck': CharsCheckSchema,
     'DONE': DONESchema,
@@ -53,6 +63,7 @@ s2c_schemas: Dict[str, Dict[str, Any]] = {
     'FA': FASchema,
     'FL': FLSchema,
     'FM': FMSchema,
+    'GP': GPSchema,
     'HP': HPToClientSchema,
     'ID': IDToClientSchema,
     'JD': JDSchema,
@@ -60,7 +71,12 @@ s2c_schemas: Dict[str, Dict[str, Any]] = {
     'KK': KKSchema,
     'LE': LESchema,
     'MC': MCToClientSchema,
+    'MEX': MEXToClientSchema,
     'MS': MSToClientSchema,
+    'MU': MUSchema,
+    'PG': PGToClientSchema,
+    'PGI': PGISchema,
+    'PGS': PGSSchema,
     'PN': PNSchema,
     'PR': PRSchema,
     'PU': PUSchema,
@@ -68,14 +84,26 @@ s2c_schemas: Dict[str, Dict[str, Any]] = {
     'RMC': RMCSchema,
     'RT': RTToClientSchema,
     'SC': SCSchema,
+    'SD': SDSchema,
     'SI': SISchema,
     'SM': SMSchema,
     'SP': SPSchema,
     'ST': STSchema,
+    'STL': STLToClientSchema,
     'TI': TISchema,
+    'UM': UMSchema,
     'ZZ': ZZToClientSchema,
+    'checkconnection': checkconnectionSchema,
     'decryptor': decryptorSchema,
 }
+
+class APToClient(Packet, total=False):
+    """Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark."""
+    player_id: float
+    refusal: str
+
+class APToServer(Packet, total=False):
+    """Asks for one more player over this connection; akashi's `several_players` feature."""
 
 class ARUP(Packet, total=False):
     """Refreshes one column of the area list (player counts, status, case managers or lock state). Wire form in CODECS.md."""
@@ -139,6 +167,19 @@ class CI(Packet, total=False):
     batch_index: float
     entries: List[Dict[str, Any]]
 
+class CMD(Packet, total=False):
+    """Runs a slash command without an OOC line around it; akashi's `command_packets` feature."""
+    name: str
+    command: str
+    arguments: List[str]
+
+class CMLToClient(Packet, total=False):
+    """The commands the player may use; sent again whenever they change."""
+    commands: List[str]
+
+class CMLToServer(Packet, total=False):
+    """Asks for the commands the player may use, now and whenever they change; akashi's `command_packets` feature."""
+
 class CTToClient(Packet, total=False):
     """Out-of-character chat message."""
     name: str
@@ -189,6 +230,11 @@ class FL(Packet, total=False):
 class FM(Packet, total=False):
     """Full music list; replaces the client's music list."""
     music_list: List[Dict[str, Any]]
+
+class GP(Packet, total=False):
+    """The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections."""
+    group_id: str
+    members: List[Dict[str, Any]]
 
 class HI(Packet, total=False):
     """Client hardware ID, sent in reply to decryptor; servers use it for bans."""
@@ -253,6 +299,17 @@ class MCToServer(Packet, total=False):
     showname: str
     effects: MusicEffects
 
+class MEXToClient(Packet, total=False):
+    """How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature."""
+    look: str
+    text_effects: str
+    partner_look: str
+
+class MEXToServer(Packet, total=False):
+    """How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature."""
+    look: str
+    text_effects: str
+
 class MSToClient(Packet, total=False):
     """In-character message as broadcast by the server, with the pair's data filled in."""
     desk_modifier: DeskModifier
@@ -260,12 +317,13 @@ class MSToClient(Packet, total=False):
     character: str
     emote: str
     message: str
-    side: Side
+    side: str
     sfx_name: str
     emote_modifier: EmoteModifier
     char_id: float
     sfx_delay: float
     shout_modifier: ShoutModifier
+    custom_shout: str
     evidence_id: float
     flip: Flip
     realization: bool
@@ -286,6 +344,8 @@ class MSToClient(Packet, total=False):
     frames_sfx: str
     additive: bool
     effect: Effect
+    blip_name: str
+    slide: bool
 
 class MSToServer(Packet, total=False):
     """In-character message sent by the speaker."""
@@ -294,12 +354,13 @@ class MSToServer(Packet, total=False):
     character: str
     emote: str
     message: str
-    side: Side
+    side: str
     sfx_name: str
     emote_modifier: EmoteModifier
     char_id: float
     sfx_delay: float
     shout_modifier: ShoutModifier
+    custom_shout: str
     evidence_id: float
     flip: Flip
     realization: bool
@@ -316,12 +377,50 @@ class MSToServer(Packet, total=False):
     frames_sfx: str
     additive: bool
     effect: Effect
+    blip_name: str
+    slide: bool
+
+class MU(Packet, total=False):
+    """Mutes a character: the client may not send IC messages while it plays it."""
+    char_id: float
 
 class PE(Packet, total=False):
     """Adds an evidence item to the current area."""
     name: str
     description: str
     image: str
+
+class PGI(Packet, total=False):
+    """Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature."""
+    uid: int
+    name: str
+    layout: str
+    members: int
+    seconds: int
+    group: str
+
+class PGP(Packet, total=False):
+    """Where the player stands now, for the others in their pair group, who get it with the next PG. It is the same as in an MS, without saying something. The `pair_groups` feature."""
+    offset: Offset
+    flip: Flip
+
+class PGS(Packet, total=False):
+    """The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature."""
+    layout: str
+    focus: int
+    speaker: int
+    members: List[str]
+
+class PGToClient(Packet, total=False):
+    """The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature."""
+    layout: str
+    admin: int
+    focus: int
+    name: str
+    members: List[str]
+
+class PGToServer(Packet, total=False):
+    """Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature."""
 
 class PN(Packet, total=False):
     """Player count and server description, shown in the lobby."""
@@ -358,6 +457,9 @@ class RMC(Packet, total=False):
     """Seeks the currently playing track to an offset. Only webAO handles it; AO2-Client ignores it."""
     to_time: str
 
+class RP(Packet, total=False):
+    """Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection."""
+
 class RTToClient(Packet, total=False):
     """Plays a testimony or verdict animation."""
     animation: RTAnimation
@@ -371,6 +473,10 @@ class RTToServer(Packet, total=False):
 class SC(Packet, total=False):
     """Character list, sent in reply to RC."""
     char_data: List[Dict[str, Any]]
+
+class SD(Packet, total=False):
+    """Sets the positions the client offers in its position list."""
+    positions: List[str]
 
 class SETCASE(Packet, total=False):
     """Sets which roles the client wants case announcements (CASEA) for."""
@@ -394,18 +500,31 @@ class SM(Packet, total=False):
 
 class SP(Packet, total=False):
     """Moves the client to a position."""
-    side: Side
+    side: str
 
 class ST(Packet, total=False):
     """Sets the client's theme subtheme; akashi sends it for /subtheme."""
     subtheme: str
     reload: bool
 
+class STLToClient(Packet, total=False):
+    """The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open."""
+    page: str
+    settings: List[str]
+
+class STLToServer(Packet, total=False):
+    """Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature."""
+    page: str
+
 class TI(Packet, total=False):
     """Controls a countdown clock."""
     timer_id: float
     command: TimerCommand
     time: float
+
+class UM(Packet, total=False):
+    """Lifts a mute that MU set."""
+    char_id: float
 
 class ZZToClient(Packet, total=False):
     """Mod call notice delivered to moderators."""
@@ -418,6 +537,9 @@ class ZZToServer(Packet, total=False):
 
 class askchaa(Packet, total=False):
     """Asks for the list sizes to start loading; the server replies with SI."""
+
+class checkconnection(Packet, total=False):
+    """Keepalive some servers send; it needs no reply, and AO2-Client only leaves it out of its debug log."""
 
 class decryptor(Packet, total=False):
     """First packet from the server; the client replies with HI."""

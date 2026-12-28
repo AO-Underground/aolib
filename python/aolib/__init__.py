@@ -24,6 +24,7 @@ from .charini import parse_char_ini, ms_to_ticks, ticks_to_ms
 # Raw framing + fanta escape helpers.
 from .aopacket import Packet, new_packet, packet_to_string
 from .fanta import escape_fanta, unescape_fanta
+from .playermark import add_player_mark, split_player_mark
 
 # Enums and shared types. Each enum is a `str, Enum`, so `Side.def_` == "def".
 from .enums import is_full_view
@@ -59,6 +60,8 @@ __all__ = [
     "packet_to_string",
     "escape_fanta",
     "unescape_fanta",
+    "split_player_mark",
+    "add_player_mark",
     "is_full_view",
     "packets",
     "wire",
