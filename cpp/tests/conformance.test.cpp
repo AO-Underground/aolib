@@ -65,14 +65,14 @@ TEST_CASE("conformance vectors decode and re-encode byte-identically") {
     check_round_trips(load_vectors());
 }
 
-// Spec rules only the Go and C++ bindings implement so far.
+// Further cases of packets vectors.json already covers.
 TEST_CASE("extended conformance vectors decode and re-encode byte-identically") {
     check_round_trips(load_vectors("extended.json"));
 }
 
 // Malformed packets real servers send: the fanta form must decode like the JSON form.
 TEST_CASE("lenient vectors decode like their JSON form") {
-    // lenient-extended.json holds the rules only Go, C++ and Qt implement so far.
+    // lenient-extended.json holds the lenient rules of an MS to the client.
     nlohmann::ordered_json vectors = load_vectors("lenient.json");
     REQUIRE(!vectors.empty());
     for (const auto& v : load_vectors("lenient-extended.json")) vectors.push_back(v);

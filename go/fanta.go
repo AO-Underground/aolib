@@ -50,16 +50,22 @@ func atoiOrZero(s string) int {
 
 // atoiOr is atoiOrZero with another value for a token that is no int.
 func atoiOr(s string, unknown int) int {
-	n, err := strconv.Atoi(s)
+	n, err := atoi32(s)
 	if err != nil {
 		return unknown
 	}
 	return n
 }
 
+// atoi32 is strconv.Atoi for the 32-bit int AO2-Client reads numbers into.
+func atoi32(s string) (int, error) {
+	n, err := strconv.ParseInt(s, 10, 32)
+	return int(n), err
+}
+
 // atoiStrict reads a slot that must be an int that fits.
 func atoiStrict(field, s string) (int, error) {
-	n, err := strconv.Atoi(s)
+	n, err := atoi32(s)
 	if err != nil {
 		return 0, fmt.Errorf("aolib: %s: %q is not a number", field, s)
 	}
@@ -93,10 +99,10 @@ func offsetToWire(o Offset) string { return itoa(o.X) + "&" + itoa(o.Y) }
 func offsetFromWire(s string) Offset {
 	s = strings.ReplaceAll(s, "<and>", "&")
 	parts := strings.SplitN(s, "&", 2)
-	o := Offset{X: atoiOrZero(parts[0])}
+	o := Offset{X: atoiOr(parts[0], 0)}
 	if len(parts) == 2 {
 		y, _, _ := strings.Cut(parts[1], "&")
-		o.Y = atoiOrZero(y)
+		o.Y = atoiOr(y, 0)
 	}
 	return o
 }
@@ -148,7 +154,7 @@ func cutFirst(s, sep string) (before, after string, found bool) { return strings
 // wireEnumOr maps a wire number to its enumerator. A number that names none
 // (or does not fit an int) reads as unknown; text that is no number is an error.
 func wireEnumOr[E any](table map[int]E, field, tok string, unknown E) (E, error) {
-	n, err := strconv.Atoi(tok)
+	n, err := atoi32(tok)
 	if err != nil {
 		if ne, ok := err.(*strconv.NumError); ok && ne.Err == strconv.ErrRange {
 			return unknown, nil

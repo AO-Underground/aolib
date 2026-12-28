@@ -2135,7 +2135,7 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 		p.CharID = n
 	}
 	cursor++
-	p.SfxDelay = atoiOrZero(get(cursor))
+	p.SfxDelay = atoiOr(get(cursor), 0)
 	cursor++
 	if cursor < len(body) {
 		base, text, found := cutFirst(unescapeFanta(get(cursor)), "&")
@@ -2151,7 +2151,7 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 		p.ShoutModifier = "none"
 	}
 	cursor++
-	p.EvidenceID = atoiOrZero(get(cursor))
+	p.EvidenceID = atoiOr(get(cursor), 0)
 	cursor++
 	if cursor < len(body) {
 		v, err := wireEnumOr(flipFromWire, "flip", get(cursor), Flip("none"))
@@ -2180,7 +2180,7 @@ func ParseMSToClient(body []string) (*MSToClient, error) {
 	if cursor < len(body) {
 		base, order := splitCaret(get(cursor))
 		p.PairedCharID = atoiOr(base, -1)
-		p.PairedOrder = atoiOrZero(order)
+		p.PairedOrder = atoiOr(order, 0)
 	} else {
 		p.PairedCharID = -1
 		p.PairedOrder = 0

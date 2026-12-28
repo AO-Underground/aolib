@@ -24,8 +24,8 @@ type conformanceVector struct {
 // means the bindings emit and accept identical wire data (they interoperate).
 func TestConformanceVectors(t *testing.T) { checkConformanceFile(t, "vectors.json") }
 
-// TestConformanceExtended runs conformance/extended.json: the cases for spec
-// rules only the Go and C++ bindings implement so far.
+// TestConformanceExtended runs conformance/extended.json: further cases of
+// packets vectors.json already covers.
 func TestConformanceExtended(t *testing.T) { checkConformanceFile(t, "extended.json") }
 
 func checkConformanceFile(t *testing.T, file string) {
@@ -95,7 +95,7 @@ func checkConformanceFile(t *testing.T, file string) {
 // TestLenientDecoding checks malformed packets real servers send
 // (conformance/lenient.json): the fanta form must decode like the JSON form.
 func TestLenientDecoding(t *testing.T) {
-	// lenient-extended.json holds the rules only Go, C++ and Qt implement so far.
+	// lenient-extended.json holds the lenient rules of an MS to the client.
 	var vectors []conformanceVector
 	for _, file := range []string{"lenient.json", "lenient-extended.json"} {
 		path := filepath.Join("..", "conformance", file)

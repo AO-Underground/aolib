@@ -544,8 +544,8 @@ func decodeValue(p *Prop, tok string, enumNames, typeNames map[string]*Schema) s
 	}
 	switch p.Schema.TypeStr {
 	case "number", "integer":
-		if n := p.Schema.XFantaUnknownInt; n != 0 {
-			return fmt.Sprintf("atoiOr(%s, %d)", tok, n)
+		if p.Schema.HasUnknown {
+			return fmt.Sprintf("atoiOr(%s, %d)", tok, p.Schema.XFantaUnknownInt)
 		}
 		return fmt.Sprintf("atoiOrZero(%s)", tok)
 	case "boolean":
