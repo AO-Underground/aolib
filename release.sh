@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Release spec/, ts/ (npm aolib-ts), go/ (Go module), rust/ (crate aolib),
-# python/ (PyPI aolib) and cpp/ together at one version.
+# python/ (PyPI aolib), cpp/ and qt/ together at one version.
 #
 #   ./release.sh X.Y.Z   set the version, run every CI check, commit, and tag
 #                        vX.Y.Z and go/vX.Y.Z locally (pushing is left to you)
@@ -32,6 +32,10 @@ cpp_version() {
 	tr -d '\r' < cpp/CMakeLists.txt | sed -nE 's/^    VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | head -n 1
 }
 
+qt_version() {
+	tr -d '\r' < qt/CMakeLists.txt | sed -nE 's/^    VERSION ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | head -n 1
+}
+
 go_module() {
 	awk '$1 == "module" { print $2; exit }' go/go.mod
 }
@@ -42,7 +46,7 @@ module_for() {
 }
 
 check_versions() {
-	local v want have rv pv cv
+	local v want have rv pv cv qv
 	v=$(ts_version)
 	[ -n "$v" ] || die "no version in ts/package.json"
 	want=$(module_for "${v%%.*}")
@@ -54,7 +58,9 @@ check_versions() {
 	[ "$pv" = "$v" ] || die "python/pyproject.toml is $pv but ts/package.json is $v"
 	cv=$(cpp_version)
 	[ "$cv" = "$v" ] || die "cpp/CMakeLists.txt is $cv but ts/package.json is $v"
-	echo "versions ok: $v, $have, rust $rv, python $pv, cpp $cv"
+	qv=$(qt_version)
+	[ "$qv" = "$v" ] || die "qt/CMakeLists.txt is $qv but ts/package.json is $v"
+	echo "versions ok: $v, $have, rust $rv, python $pv, cpp $cv, qt $qv"
 }
 
 # semver_gt A B: true when A > B (X.Y.Z only).
@@ -163,6 +169,7 @@ release() {
 	sed_inplace python/tests/exports_test.py -e "s/aolib.__version__ == \"[^\"]+\"/aolib.__version__ == \"$version\"/"
 	sed_inplace python/tests/test_smoke.py -e "s/aolib.__version__ == \"[^\"]+\"/aolib.__version__ == \"$version\"/"
 	sed_inplace cpp/CMakeLists.txt -e "s/^    VERSION [0-9]+\.[0-9]+\.[0-9]+$/    VERSION $version/"
+	sed_inplace qt/CMakeLists.txt -e "s/^    VERSION [0-9]+\.[0-9]+\.[0-9]+$/    VERSION $version/"
 	sed_inplace cpp/include/aolib/aolib.hpp -e "s/^#define AOLIB_CPP_VERSION \"[^\"]+\"/#define AOLIB_CPP_VERSION \"$version\"/"
 	sed_inplace cpp/tests/test_main.cpp -e "s/std::string\(\"[0-9]+\.[0-9]+\.[0-9]+\"\)/std::string(\"$version\")/"
 	# Keep Cargo.lock's own package version in step before the tree-state guard.

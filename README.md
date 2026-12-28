@@ -50,8 +50,8 @@ codec facility rather than adding them to `spec/`.
 ## Releasing
 
 `spec/`, `ts/` (npm `aolib-ts`), `go/` (Go module), `rust/` (crate `aolib`),
-`python/` (PyPI `aolib`) and `cpp/` share one version. From a clean `main` that
-matches `origin/main`:
+`python/` (PyPI `aolib`), `cpp/` and `qt/` share one version. From a clean `main`
+that matches `origin/main`:
 
 ```sh
 ./release.sh X.Y.Z
