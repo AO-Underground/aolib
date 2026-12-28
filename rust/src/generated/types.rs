@@ -36,6 +36,9 @@ pub struct MusicEffects {
     /// The new track starts at the previous track's playback position.
     #[serde(default)]
     pub sync_position: bool,
+    /// The new track plays once, whatever `looping` says. Absent means false.
+    #[serde(default)]
+    pub no_repeat: bool,
 }
 
 impl Default for MusicEffects {
@@ -44,6 +47,7 @@ impl Default for MusicEffects {
             fade_in: false,
             fade_out: false,
             sync_position: false,
+            no_repeat: false,
         }
     }
 }

@@ -8,13 +8,20 @@
 //! - `boolean`: `"1"` / `"0"`
 //! - `object`: recurse, sub-tokens joined by `&` (or `x-fanta-separator`);
 //!   `x-wire-bits` packs an object into one integer slot
-//! - `array`: greedy; consumes all remaining slots at the top level
+//! - `array`: greedy; consumes all remaining slots at the top level, or one
+//!   slot when it has an `x-fanta-separator`
 //! - `const`: emitted as the const value; decode consumes the slot
 //! - `$ref` to an enum with `x-wire-ints`: the legacy integer token
-//! - `x-fanta-suffix-of`: packs a trailing `^`-joined suffix onto a sibling
+//! - `x-fanta-suffix-of`: packs a suffix onto a sibling's slot
+//! - `x-fanta-unknown`: what a slot that does not fit its type reads as
+//!
+//! A property that is neither required nor defaulted is optional: absent and
+//! empty are different.
 //!
 //! Packets carrying `x-fanta-codec` delegate the whole FantaCode form to the
 //! matching entry in [`crate::codecs`].
+
+use std::num::IntErrorKind;
 
 use serde_json::{Map, Value};
 
@@ -117,6 +124,99 @@ fn suffix_of<'a>(props: &'a Map<String, Value>, base: &str) -> Option<(&'a Strin
         .find(|(_, sub)| sub.get("x-fanta-suffix-of").and_then(Value::as_str) == Some(base))
 }
 
+/// What is between a base slot and its suffix.
+fn suffix_separator(suffix: &Value) -> &str {
+    suffix
+        .get("x-fanta-suffix-separator")
+        .and_then(Value::as_str)
+        .unwrap_or("^")
+}
+
+/// Whether a packet can leave a property out: neither required nor defaulted.
+fn is_optional(schema: &Value, name: &str, sub: &Value) -> bool {
+    let required = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .is_some_and(|names| names.iter().any(|required| required == name));
+    !required && sub.get("default").is_none() && sub.get("const").is_none()
+}
+
+/// Whether the packet has no FantaCode form.
+pub(crate) fn is_json_only(schema: &Value) -> bool {
+    schema.get("x-json-only").and_then(Value::as_bool) == Some(true)
+}
+
+fn is_greedy_array(sub: &Value) -> bool {
+    json_type(sub) == Some("array") && sub.get("x-fanta-separator").is_none()
+}
+
+fn title(schema: &Value) -> &str {
+    schema
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or("<packet>")
+}
+
+/// Decodes a slot with `x-fanta-unknown`: what does not fit its type reads as
+/// that value. AO2-Client reads numbers into a 32-bit int.
+fn decode_or_unknown(
+    schema: &Value,
+    unknown: &Value,
+    token: &str,
+    name: &str,
+    base: &str,
+) -> Result<Value, Error> {
+    if let Some((values, ints)) = wire_ints(schema) {
+        let number = match token.parse::<i32>() {
+            Ok(number) => Some(i64::from(number)),
+            Err(err) => match err.kind() {
+                IntErrorKind::PosOverflow | IntErrorKind::NegOverflow => None,
+                _ => {
+                    return Err(Error::new(format!(
+                        "Invalid enum wire value for field '{name}': {token:?}"
+                    )))
+                }
+            },
+        };
+        let index = ints
+            .iter()
+            .position(|int| number.is_some() && int.as_i64() == number);
+        return Ok(index
+            .and_then(|index| values.get(index))
+            .unwrap_or(unknown)
+            .clone());
+    }
+
+    match json_type(schema) {
+        Some("boolean") => Ok(match token {
+            "0" => Value::Bool(false),
+            "1" => Value::Bool(true),
+            _ => unknown.clone(),
+        }),
+        Some("integer") | Some("number") => Ok(token
+            .parse::<i32>()
+            .map_or_else(|_| unknown.clone(), Value::from)),
+        Some("object") => {
+            let mut plain = schema.clone();
+            if let Some(object) = plain.as_object_mut() {
+                object.shift_remove("x-fanta-unknown");
+                if let Some(props) = object.get_mut("properties").and_then(Value::as_object_mut) {
+                    for sub in props.values_mut() {
+                        *sub = resolve_ref(sub, base);
+                        if let Some(sub) = sub.as_object_mut() {
+                            sub.insert("x-fanta-unknown".to_string(), unknown.clone());
+                        }
+                    }
+                }
+            }
+            decode_token(&plain, token, name, base)
+        }
+        _ => Err(Error::new(format!(
+            "fanta: x-fanta-unknown does not apply to field '{name}'"
+        ))),
+    }
+}
+
 fn default_for(schema: &Value) -> Value {
     if let Some(default) = schema.get("default") {
         return default.clone();
@@ -190,7 +290,15 @@ fn encode_token(raw_schema: &Value, value: &Value, base: &str) -> Result<String,
             for item in &values {
                 parts.push(encode_token(&items, item, base)?);
             }
-            Ok(parts.join("&"))
+            let Some(sep) = schema.get("x-fanta-separator").and_then(Value::as_str) else {
+                return Ok(parts.join("&"));
+            };
+            if let Some(part) = parts.iter().find(|part| part.contains(sep)) {
+                return Err(Error::new(format!(
+                    "fanta: list item {part:?} contains the separator {sep:?}"
+                )));
+            }
+            Ok(parts.join(sep))
         }
         Some("object") => {
             let sep = schema
@@ -252,6 +360,9 @@ fn decode_token(raw_schema: &Value, token: &str, name: &str, base: &str) -> Resu
     if let Some(constant) = schema.get("const") {
         return Ok(constant.clone());
     }
+    if let Some(unknown) = schema.get("x-fanta-unknown") {
+        return decode_or_unknown(&schema, unknown, token, name, base);
+    }
     if let Some(value) = enum_from_wire_int(&schema, token, name)? {
         return Ok(value);
     }
@@ -262,8 +373,12 @@ fn decode_token(raw_schema: &Value, token: &str, name: &str, base: &str) -> Resu
                 return Ok(Value::Array(Vec::new()));
             }
             let items = schema.get("items").cloned().unwrap_or(Value::Null);
+            let sep = schema
+                .get("x-fanta-separator")
+                .and_then(Value::as_str)
+                .unwrap_or("&");
             let mut values = Vec::new();
-            for (index, part) in token.split('&').enumerate() {
+            for (index, part) in token.split(sep).enumerate() {
                 values.push(decode_token(
                     &items,
                     part,
@@ -371,6 +486,12 @@ fn decode_scalar(kind: Option<&str>, token: &str, name: &str) -> Result<Value, E
 
 /// Walks a packet schema and emits the ordered positional args list.
 pub fn to_fanta_args(schema: &Value, packet: &Map<String, Value>) -> Result<Vec<String>, Error> {
+    if is_json_only(schema) {
+        return Err(Error::new(format!(
+            "fanta: {} has no FantaCode form; encode it as JSON",
+            title(schema)
+        )));
+    }
     if let Some(name) = schema.get("x-fanta-codec").and_then(Value::as_str) {
         return codec(name)?.encode_fanta(packet);
     }
@@ -380,13 +501,19 @@ pub fn to_fanta_args(schema: &Value, packet: &Map<String, Value>) -> Result<Vec<
         return Ok(Vec::new());
     };
 
-    let mut args = Vec::new();
+    // `None` is an optional property left out.
+    let mut args: Vec<Option<String>> = Vec::new();
     for (name, sub) in props {
         if name == "$header" || sub.get("x-fanta-suffix-of").is_some() {
             continue;
         }
 
-        if json_type(sub) == Some("array") {
+        if !packet.contains_key(name) && is_optional(schema, name, sub) {
+            args.push(None);
+            continue;
+        }
+
+        if is_greedy_array(sub) {
             let items = sub.get("items").cloned().unwrap_or(Value::Null);
             let values = packet
                 .get(name)
@@ -394,7 +521,7 @@ pub fn to_fanta_args(schema: &Value, packet: &Map<String, Value>) -> Result<Vec<
                 .cloned()
                 .unwrap_or_default();
             for item in &values {
-                args.push(encode_token(&items, item, base)?);
+                args.push(Some(encode_token(&items, item, base)?));
             }
             continue;
         }
@@ -413,28 +540,52 @@ pub fn to_fanta_args(schema: &Value, packet: &Map<String, Value>) -> Result<Vec<
                 .cloned()
                 .unwrap_or_else(|| default_for(&suffix_resolved));
             let suffix_default = suffix_resolved.get("default").cloned();
-            let differs = |candidate: &Value, default: Option<&Value>| default != Some(candidate);
-            if differs(&value, base_default.as_ref())
-                && differs(&suffix_value, suffix_default.as_ref())
-            {
+            // Without a default, a suffix is written when it is set and not empty.
+            let has_suffix = match &suffix_default {
+                Some(default) => *default != suffix_value,
+                None => packet.contains_key(suffix_name) && suffix_value != "",
+            };
+            if base_default.as_ref() != Some(&value) && has_suffix {
                 let suffix_token = match wire_int_of(&suffix_resolved, &suffix_value) {
                     Ok(Some(token)) => token,
-                    _ => number_token(&suffix_value),
+                    _ => encode_scalar(json_type(&suffix_resolved), &suffix_value),
                 };
-                args.push(format!("{base_token}^{suffix_token}"));
+                let sep = suffix_separator(suffix_sub);
+                args.push(Some(format!("{base_token}{sep}{suffix_token}")));
             } else {
-                args.push(base_token);
+                args.push(Some(base_token));
             }
             continue;
         }
 
-        args.push(encode_token(sub, &value, base)?);
+        args.push(Some(encode_token(sub, &value, base)?));
     }
-    Ok(args)
+
+    let used = args
+        .iter()
+        .rposition(Option::is_some)
+        .map_or(0, |last| last + 1);
+    args.truncate(used);
+    Ok(args.into_iter().map(Option::unwrap_or_default).collect())
 }
 
 /// Walks a packet schema and parses the ordered positional args list.
 pub fn from_fanta_args(schema: &Value, args: &[String]) -> Result<Map<String, Value>, Error> {
+    if is_json_only(schema) {
+        return Err(Error::new(format!(
+            "fanta: {} has no FantaCode form",
+            title(schema)
+        )));
+    }
+    let min_slots = schema.get("x-fanta-min-slots").and_then(Value::as_u64);
+    if min_slots.is_some_and(|min| (args.len() as u64) < min) {
+        return Err(Error::new(format!(
+            "fanta: {} needs at least {} fields, got {}",
+            title(schema),
+            min_slots.unwrap_or(0),
+            args.len()
+        )));
+    }
     if let Some(name) = schema.get("x-fanta-codec").and_then(Value::as_str) {
         return codec(name)?.decode_fanta(args);
     }
@@ -452,7 +603,7 @@ pub fn from_fanta_args(schema: &Value, args: &[String]) -> Result<Map<String, Va
             continue;
         }
 
-        if json_type(sub) == Some("array") {
+        if is_greedy_array(sub) {
             let items = sub.get("items").cloned().unwrap_or(Value::Null);
             let mut values = Vec::new();
             for (index, token) in args.iter().skip(cursor).enumerate() {
@@ -474,15 +625,22 @@ pub fn from_fanta_args(schema: &Value, args: &[String]) -> Result<Map<String, Va
         cursor += 1;
 
         if let Some((suffix_name, suffix_sub)) = suffix_of(props, name) {
-            match token.split_once('^') {
+            let slot = unescape_fanta(&token);
+            match slot.split_once(suffix_separator(suffix_sub)) {
                 Some((base_token, suffix_token)) => {
                     result.insert(name.clone(), decode_token(sub, base_token, name, base)?);
-                    if let Ok(value) = decode_token(suffix_sub, suffix_token, suffix_name, base) {
+                    let resolved = resolve_ref(suffix_sub, base);
+                    if json_type(&resolved) == Some("string") && wire_ints(&resolved).is_none() {
+                        // The slot is already unescaped, so the text is taken as it is.
+                        result.insert(suffix_name.clone(), Value::from(suffix_token));
+                    } else if let Ok(value) =
+                        decode_token(suffix_sub, suffix_token, suffix_name, base)
+                    {
                         result.insert(suffix_name.clone(), value);
                     }
                 }
                 None => {
-                    result.insert(name.clone(), decode_token(sub, &token, name, base)?);
+                    result.insert(name.clone(), decode_token(sub, &slot, name, base)?);
                 }
             }
             continue;

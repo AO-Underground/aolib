@@ -6,6 +6,60 @@ use crate::schema::SchemaResource;
 /// Every schema embedded from `spec/`, keyed by its absolute `$id`.
 pub static SCHEMAS: &[SchemaResource] = &[
     SchemaResource {
+        id: "/packets/schemas/APToClient.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/APToClient.schema.json",
+  "title": "AP",
+  "description": "Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "AP"
+    },
+    "player_id": {
+      "type": "number",
+      "description": "Number of the new player, or -1 when refused."
+    },
+    "refusal": {
+      "type": "string",
+      "description": "Why no player was added; empty when one was.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header",
+    "player_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/APToServer.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/APToServer.schema.json",
+  "title": "AP",
+  "description": "Asks for one more player over this connection; akashi's `several_players` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "AP"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
         id: "/packets/schemas/ARUP.schema.json",
         json: r#"{
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -171,8 +225,7 @@ pub static SCHEMAS: &[SchemaResource] = &[
     },
     "position": {
       "type": "string",
-      "default": "",
-      "description": "Position to move the client to; empty leaves it unchanged."
+      "description": "Position to move the client to. Absent: only the background changes. Present, even empty: the scene is redrawn too; an empty position leaves the client where it is."
     }
   },
   "required": [
@@ -427,6 +480,98 @@ pub static SCHEMAS: &[SchemaResource] = &[
   ],
   "additionalProperties": false,
   "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/CMD.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMD.schema.json",
+  "title": "CMD",
+  "description": "Runs a slash command without an OOC line around it; akashi's `command_packets` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CMD"
+    },
+    "name": {
+      "type": "string",
+      "description": "OOC name, as a CT would carry it."
+    },
+    "command": {
+      "type": "string",
+      "description": "Command name without its slash."
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The typed line after the command, split at every single space with empty parts kept, so the server can put it together again."
+    }
+  },
+  "required": [
+    "$header",
+    "name",
+    "command",
+    "arguments"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/CMLToClient.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMLToClient.schema.json",
+  "title": "CML",
+  "description": "The commands the player may use; sent again whenever they change.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CML"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One command per entry, each a JSON object as text: `name`, `aliases`, `description`, `forms` and its arguments."
+    }
+  },
+  "required": [
+    "$header",
+    "commands"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/CMLToServer.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/CMLToServer.schema.json",
+  "title": "CML",
+  "description": "Asks for the commands the player may use, now and whenever they change; akashi's `command_packets` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "CML"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
 }
 "#,
     },
@@ -828,6 +973,88 @@ pub static SCHEMAS: &[SchemaResource] = &[
 "#,
     },
     SchemaResource {
+        id: "/packets/schemas/GP.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/GP.schema.json",
+  "title": "GP",
+  "description": "The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "GP"
+    },
+    "group_id": {
+      "type": "string",
+      "description": "Identifies the group."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One member, front first; the speaker is one of them.",
+        "properties": {
+          "uid": {
+            "type": "number",
+            "description": "Player ID of the member."
+          },
+          "char_id": {
+            "type": "number",
+            "description": "Character the member plays."
+          },
+          "name": {
+            "type": "string",
+            "description": "Character folder name."
+          },
+          "emote": {
+            "type": "string",
+            "description": "Emote the member shows."
+          },
+          "side": {
+            "type": "string",
+            "description": "Position the member stands at."
+          },
+          "offset": {
+            "$ref": "../../types/Offset.schema.json",
+            "description": "Sprite offset in percent of the viewport."
+          },
+          "flip": {
+            "$ref": "../../types/Flip.schema.json",
+            "description": "Mirror the member's sprite."
+          },
+          "order": {
+            "type": "number",
+            "description": "Z-order within the group; lower is further front."
+          }
+        },
+        "required": [
+          "uid",
+          "char_id",
+          "name",
+          "emote",
+          "side",
+          "offset",
+          "flip",
+          "order"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Members of the group, front first."
+    }
+  },
+  "required": [
+    "$header",
+    "group_id",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client",
+  "x-json-only": true
+}
+"#,
+    },
+    SchemaResource {
         id: "/packets/schemas/HI.schema.json",
         json: r#"{
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1200,7 +1427,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
       "default": {
         "fade_in": false,
         "fade_out": false,
-        "sync_position": false
+        "sync_position": false,
+        "no_repeat": false
       },
       "description": "Transition effects."
     }
@@ -1246,7 +1474,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
       "default": {
         "fade_in": false,
         "fade_out": false,
-        "sync_position": false
+        "sync_position": false,
+        "no_repeat": false
       },
       "description": "Transition effects."
     }
@@ -1255,6 +1484,75 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "$header",
     "name",
     "char_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/MEXToClient.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToClient.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options of the speaker, as in MEX to the server.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects of the message, as in MEX to the server.",
+      "default": ""
+    },
+    "partner_look": {
+      "type": "string",
+      "description": "Sprite look options of the pair partner.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/MEXToServer.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MEXToServer.schema.json",
+  "title": "MEX",
+  "description": "How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MEX"
+    },
+    "look": {
+      "type": "string",
+      "description": "Sprite look options, `;`-separated, e.g. `tint=ff8800;opacity=80`; only clients read them.",
+      "default": ""
+    },
+    "text_effects": {
+      "type": "string",
+      "description": "Text effects, `<start>.<length>.<effect>` entries `;`-separated; only clients read them.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
   ],
   "additionalProperties": false,
   "x-receiver": "server"
@@ -1277,7 +1575,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "desk_modifier": {
       "$ref": "../../types/DeskModifier.schema.json",
       "default": "shown",
-      "description": "Desk visibility for the speaker."
+      "description": "Desk visibility for the speaker.",
+      "x-fanta-unknown": "shown"
     },
     "preanim": {
       "type": "string",
@@ -1308,7 +1607,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "emote_modifier": {
       "$ref": "../../types/EmoteModifier.schema.json",
       "default": "no_preanim",
-      "description": "Whether the preanim plays and whether the zoom background is used."
+      "description": "Whether the preanim plays and whether the zoom background is used.",
+      "x-fanta-unknown": "no_preanim"
     },
     "char_id": {
       "type": "number",
@@ -1317,32 +1617,44 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "sfx_delay": {
       "type": "number",
       "default": 0,
-      "description": "Delay before `sfx_name` plays, in ticks of 40 ms."
+      "description": "Delay before `sfx_name` plays, in ticks of 40 ms.",
+      "x-fanta-unknown": 0
     },
     "shout_modifier": {
       "$ref": "../../types/ShoutModifier.schema.json",
       "default": "none",
-      "description": "Shout bubble (objection etc.) shown before the message."
+      "description": "Shout bubble (objection etc.) shown before the message.",
+      "x-fanta-unknown": "none"
+    },
+    "custom_shout": {
+      "type": "string",
+      "description": "Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.",
+      "x-fanta-suffix-of": "shout_modifier",
+      "x-fanta-suffix-separator": "&"
     },
     "evidence_id": {
       "type": "number",
       "default": 0,
-      "description": "1-based index of the evidence item to present; 0 for none."
+      "description": "1-based index of the evidence item to present; 0 for none.",
+      "x-fanta-unknown": 0
     },
     "flip": {
       "$ref": "../../types/Flip.schema.json",
       "default": "none",
-      "description": "Mirror the speaker horizontally."
+      "description": "Mirror the speaker horizontally.",
+      "x-fanta-unknown": "none"
     },
     "realization": {
       "type": "boolean",
       "default": false,
-      "description": "Flash the screen and play the realization sound."
+      "description": "Flash the screen and play the realization sound.",
+      "x-fanta-unknown": false
     },
     "text_color": {
       "$ref": "../../types/TextColor.schema.json",
       "default": "white",
-      "description": "Message text colour."
+      "description": "Message text colour.",
+      "x-fanta-unknown": "white"
     },
     "showname": {
       "type": "string",
@@ -1352,13 +1664,15 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "paired_charid": {
       "type": "number",
       "default": -1,
-      "description": "Paired character's ID, or -1 for no pair."
+      "description": "Paired character's ID, or -1 for no pair.",
+      "x-fanta-unknown": -1
     },
     "paired_order": {
       "type": "integer",
       "default": 0,
       "description": "Z-order of the paired character relative to the speaker; 0 renders behind (the default), 1 in front. Packed onto paired_charid as `<id>^1` when 1, the bare `<id>` otherwise.",
-      "x-fanta-suffix-of": "paired_charid"
+      "x-fanta-suffix-of": "paired_charid",
+      "x-fanta-unknown": 0
     },
     "paired_name": {
       "type": "string",
@@ -1376,7 +1690,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
         "x": 0,
         "y": 0
       },
-      "description": "Speaker's horizontal and vertical offset, in percent of the viewport."
+      "description": "Speaker's horizontal and vertical offset, in percent of the viewport.",
+      "x-fanta-unknown": 0
     },
     "paired_offset": {
       "$ref": "../../types/Offset.schema.json",
@@ -1384,27 +1699,32 @@ pub static SCHEMAS: &[SchemaResource] = &[
         "x": 0,
         "y": 0
       },
-      "description": "Paired character's offset; empty on the wire when there is no pair."
+      "description": "Paired character's offset; empty on the wire when there is no pair.",
+      "x-fanta-unknown": 0
     },
     "paired_flip": {
       "$ref": "../../types/Flip.schema.json",
       "default": "none",
-      "description": "Mirror the paired character."
+      "description": "Mirror the paired character.",
+      "x-fanta-unknown": "none"
     },
     "noninterrupting_preanim": {
       "type": "boolean",
       "default": false,
-      "description": "Show the message while the preanim plays instead of after it."
+      "description": "Show the message while the preanim plays instead of after it.",
+      "x-fanta-unknown": false
     },
     "sfx_looping": {
       "type": "boolean",
       "default": false,
-      "description": "Loop the sound effect."
+      "description": "Loop the sound effect.",
+      "x-fanta-unknown": false
     },
     "screenshake": {
       "type": "boolean",
       "default": false,
-      "description": "Shake the screen."
+      "description": "Shake the screen.",
+      "x-fanta-unknown": false
     },
     "frames_shake": {
       "type": "string",
@@ -1424,7 +1744,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "additive": {
       "type": "boolean",
       "default": false,
-      "description": "Append the message to the previous one instead of replacing it."
+      "description": "Append the message to the previous one instead of replacing it.",
+      "x-fanta-unknown": false
     },
     "effect": {
       "$ref": "../../types/Effect.schema.json",
@@ -1434,6 +1755,15 @@ pub static SCHEMAS: &[SchemaResource] = &[
         "sound": ""
       },
       "description": "Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md)."
+    },
+    "blip_name": {
+      "type": "string",
+      "description": "Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise."
+    },
+    "slide": {
+      "type": "boolean",
+      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise.",
+      "x-fanta-unknown": false
     }
   },
   "required": [
@@ -1445,7 +1775,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "char_id"
   ],
   "additionalProperties": false,
-  "x-receiver": "client"
+  "x-receiver": "client",
+  "x-fanta-min-slots": 15
 }
 "#,
     },
@@ -1511,6 +1842,12 @@ pub static SCHEMAS: &[SchemaResource] = &[
       "$ref": "../../types/ShoutModifier.schema.json",
       "default": "none",
       "description": "Shout bubble (objection etc.) shown before the message."
+    },
+    "custom_shout": {
+      "type": "string",
+      "description": "Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.",
+      "x-fanta-suffix-of": "shout_modifier",
+      "x-fanta-suffix-separator": "&"
     },
     "evidence_id": {
       "type": "number",
@@ -1599,6 +1936,14 @@ pub static SCHEMAS: &[SchemaResource] = &[
         "sound": ""
       },
       "description": "Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md)."
+    },
+    "blip_name": {
+      "type": "string",
+      "description": "Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise."
+    },
+    "slide": {
+      "type": "boolean",
+      "description": "Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise."
     }
   },
   "required": [
@@ -1611,6 +1956,33 @@ pub static SCHEMAS: &[SchemaResource] = &[
   ],
   "additionalProperties": false,
   "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/MU.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/MU.schema.json",
+  "title": "MU",
+  "description": "Mutes a character: the client may not send IC messages while it plays it.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "MU"
+    },
+    "char_id": {
+      "type": "number",
+      "description": "Character to mute, or -1 for every character."
+    }
+  },
+  "required": [
+    "$header",
+    "char_id"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
 }
 "#,
     },
@@ -1645,6 +2017,210 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "name",
     "description",
     "image"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/PGI.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGI.schema.json",
+  "title": "PGI",
+  "description": "Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGI"
+    },
+    "uid": {
+      "type": "integer",
+      "description": "Player who invites.",
+      "default": -1
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the player who invites.",
+      "default": ""
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "members": {
+      "type": "integer",
+      "description": "How many players are in the group now.",
+      "default": 0
+    },
+    "seconds": {
+      "type": "integer",
+      "description": "How long the invitation stays open; 0 when it is over.",
+      "default": 0
+    },
+    "group": {
+      "type": "string",
+      "description": "Name of the group; empty when it has none.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/PGP.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGP.schema.json",
+  "title": "PGP",
+  "description": "Where the player stands now, for the others in their pair group, who get it with the next PG. It is the same as in an MS, without saying something. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGP"
+    },
+    "offset": {
+      "$ref": "../../types/Offset.schema.json",
+      "default": {
+        "x": 0,
+        "y": 0
+      },
+      "description": "Horizontal and vertical offset, in percent of the viewport."
+    },
+    "flip": {
+      "$ref": "../../types/Flip.schema.json",
+      "default": "none",
+      "description": "Mirror the character horizontally."
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/PGS.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGS.schema.json",
+  "title": "PGS",
+  "description": "The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PGS"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "speaker": {
+      "type": "integer",
+      "description": "Player who speaks; how they look is in the MS and the MEX.",
+      "default": -1
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, and for all but the speaker `name`, `emote`, `pos`, `x`, `y`, `flip` and `look`."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/PGToClient.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToClient.schema.json",
+  "title": "PG",
+  "description": "The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    },
+    "layout": {
+      "type": "string",
+      "description": "How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.",
+      "default": ""
+    },
+    "admin": {
+      "type": "integer",
+      "description": "Player who may change the group.",
+      "default": -1
+    },
+    "focus": {
+      "type": "integer",
+      "description": "Player with the main stage in the `commentary` layout.",
+      "default": -1
+    },
+    "name": {
+      "type": "string",
+      "description": "Name that the admin gave the group; empty when it has none.",
+      "default": ""
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One player per entry, from front to back, each a JSON object as text: `uid`, where they stand as `x`, `y` and `flip` unless that is the middle, and `pending` while they have not answered."
+    }
+  },
+  "required": [
+    "$header",
+    "members"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/PGToServer.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/PGToServer.schema.json",
+  "title": "PG",
+  "description": "Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "PG"
+    }
+  },
+  "required": [
+    "$header"
   ],
   "additionalProperties": false,
   "x-receiver": "server"
@@ -1743,7 +2319,7 @@ pub static SCHEMAS: &[SchemaResource] = &[
     },
     "data": {
       "type": "string",
-      "description": "New value; a decimal area index for `area_id`."
+      "description": "New value; a decimal area index for `area_id`. An `ipid` goes only to moderators, and an empty one never clears a known IPID."
     }
   },
   "required": [
@@ -1886,6 +2462,28 @@ pub static SCHEMAS: &[SchemaResource] = &[
   ],
   "additionalProperties": false,
   "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/RP.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/RP.schema.json",
+  "title": "RP",
+  "description": "Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "RP"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
 }
 "#,
     },
@@ -2053,6 +2651,37 @@ pub static SCHEMAS: &[SchemaResource] = &[
   "required": [
     "$header",
     "char_data"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/SD.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/SD.schema.json",
+  "title": "SD",
+  "description": "Sets the positions the client offers in its position list.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "SD"
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Position names, e.g. `def`, `pro`, `wit`.",
+      "x-fanta-separator": "*"
+    }
+  },
+  "required": [
+    "$header",
+    "positions"
   ],
   "additionalProperties": false,
   "x-receiver": "client"
@@ -2255,6 +2884,68 @@ pub static SCHEMAS: &[SchemaResource] = &[
 "#,
     },
     SchemaResource {
+        id: "/packets/schemas/STLToClient.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToClient.schema.json",
+  "title": "STL",
+  "description": "The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page these settings belong to; empty for the list of pages."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One setting, or one page when `page` is empty, per entry, each a JSON object as text."
+    }
+  },
+  "required": [
+    "$header",
+    "page",
+    "settings"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/STLToServer.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/STLToServer.schema.json",
+  "title": "STL",
+  "description": "Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "STL"
+    },
+    "page": {
+      "type": "string",
+      "description": "Page to send, e.g. `area`, `server` or `plugin/<id>`; empty asks for the list of pages.",
+      "default": ""
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
         id: "/packets/schemas/TI.schema.json",
         json: r#"{
   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2285,6 +2976,33 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "$header",
     "timer_id",
     "command"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/UM.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/UM.schema.json",
+  "title": "UM",
+  "description": "Lifts a mute that MU set.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "UM"
+    },
+    "char_id": {
+      "type": "number",
+      "description": "Character to unmute, or -1 for every character."
+    }
+  },
+  "required": [
+    "$header",
+    "char_id"
   ],
   "additionalProperties": false,
   "x-receiver": "client"
@@ -2370,6 +3088,28 @@ pub static SCHEMAS: &[SchemaResource] = &[
   ],
   "additionalProperties": false,
   "x-receiver": "server"
+}
+"#,
+    },
+    SchemaResource {
+        id: "/packets/schemas/checkconnection.schema.json",
+        json: r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "/packets/schemas/checkconnection.schema.json",
+  "title": "checkconnection",
+  "description": "Keepalive some servers send; it needs no reply, and AO2-Client only leaves it out of its debug log.",
+  "type": "object",
+  "properties": {
+    "$header": {
+      "type": "string",
+      "const": "checkconnection"
+    }
+  },
+  "required": [
+    "$header"
+  ],
+  "additionalProperties": false,
+  "x-receiver": "client"
 }
 "#,
     },
@@ -2660,6 +3400,11 @@ pub static SCHEMAS: &[SchemaResource] = &[
       "type": "boolean",
       "default": false,
       "description": "The new track starts at the previous track's playback position."
+    },
+    "no_repeat": {
+      "type": "boolean",
+      "default": false,
+      "description": "The new track plays once, whatever `looping` says. Absent means false."
     }
   },
   "required": [
@@ -2671,7 +3416,8 @@ pub static SCHEMAS: &[SchemaResource] = &[
   "x-wire-bits": [
     1,
     2,
-    4
+    4,
+    8
   ]
 }
 "#,
@@ -2735,13 +3481,15 @@ pub static SCHEMAS: &[SchemaResource] = &[
     "ooc_name",
     "char_name",
     "showname",
-    "area_id"
+    "area_id",
+    "ipid"
   ],
   "x-wire-ints": [
     0,
     1,
     2,
-    3
+    3,
+    4
   ]
 }
 "#,
@@ -2823,9 +3571,9 @@ pub static SCHEMAS: &[SchemaResource] = &[
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "/types/Side.schema.json",
   "title": "Side",
-  "description": "Character position. Wire values are the lowercase 3-letter codes.",
+  "description": "Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes.",
   "type": "string",
-  "enum": [
+  "x-known-values": [
     "def",
     "pro",
     "hld",

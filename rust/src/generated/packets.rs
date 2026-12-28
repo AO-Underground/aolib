@@ -88,6 +88,50 @@ impl Default for FMMusicList {
     }
 }
 
+/// One member, front first; the speaker is one of them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GPMembers {
+    /// Player ID of the member.
+    #[serde(default)]
+    pub uid: f64,
+    /// Character the member plays.
+    #[serde(default)]
+    pub char_id: f64,
+    /// Character folder name.
+    #[serde(default)]
+    pub name: String,
+    /// Emote the member shows.
+    #[serde(default)]
+    pub emote: String,
+    /// Position the member stands at.
+    #[serde(default)]
+    pub side: String,
+    /// Sprite offset in percent of the viewport.
+    #[serde(default)]
+    pub offset: Offset,
+    /// Mirror the member's sprite.
+    #[serde(default)]
+    pub flip: Flip,
+    /// Z-order within the group; lower is further front.
+    #[serde(default)]
+    pub order: f64,
+}
+
+impl Default for GPMembers {
+    fn default() -> Self {
+        Self {
+            uid: Default::default(),
+            char_id: Default::default(),
+            name: Default::default(),
+            emote: Default::default(),
+            side: Default::default(),
+            offset: Default::default(),
+            flip: Default::default(),
+            order: Default::default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LEEvidence {
     /// Evidence name.
@@ -146,6 +190,72 @@ impl Default for SMMusicList {
         Self {
             name: Default::default(),
         }
+    }
+}
+
+/// Answers AP: the new player's number, or why there is none. From here on, packets about one player carry its player mark.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct APToClient {
+    /// Number of the new player, or -1 when refused.
+    #[serde(default)]
+    pub player_id: f64,
+    /// Why no player was added; empty when one was.
+    #[serde(default)]
+    pub refusal: String,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for APToClient {
+    fn default() -> Self {
+        Self {
+            player_id: Default::default(),
+            refusal: String::new(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for APToClient {
+    const HEADER: &'static str = "AP";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/APToClient.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Asks for one more player over this connection; akashi's `several_players` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct APToServer {
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for APToServer {
+    fn default() -> Self {
+        Self {
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for APToServer {
+    const HEADER: &'static str = "AP";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/APToServer.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
     }
 }
 
@@ -324,9 +434,9 @@ pub struct BN {
     /// Background folder name.
     #[serde(default)]
     pub background: String,
-    /// Position to move the client to; empty leaves it unchanged.
-    #[serde(default)]
-    pub position: String,
+    /// Position to move the client to. Absent: only the background changes. Present, even empty: the scene is redrawn too; an empty position leaves the client where it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<String>,
     /// JSON keys the schema does not define; FantaCode never carries them.
     #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
@@ -336,7 +446,7 @@ impl Default for BN {
     fn default() -> Self {
         Self {
             background: Default::default(),
-            position: String::new(),
+            position: None,
             extras: Extras::new(),
         }
     }
@@ -591,6 +701,109 @@ impl Packet for CI {
     const HEADER: &'static str = "CI";
     const RECEIVER: Receiver = Receiver::Client;
     const SCHEMA_ID: &'static str = "/packets/schemas/CI.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Runs a slash command without an OOC line around it; akashi's `command_packets` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CMD {
+    /// OOC name, as a CT would carry it.
+    #[serde(default)]
+    pub name: String,
+    /// Command name without its slash.
+    #[serde(default)]
+    pub command: String,
+    /// The typed line after the command, split at every single space with empty parts kept, so the server can put it together again.
+    #[serde(default)]
+    pub arguments: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for CMD {
+    fn default() -> Self {
+        Self {
+            name: Default::default(),
+            command: Default::default(),
+            arguments: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for CMD {
+    const HEADER: &'static str = "CMD";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/CMD.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// The commands the player may use; sent again whenever they change.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CMLToClient {
+    /// One command per entry, each a JSON object as text: `name`, `aliases`, `description`, `forms` and its arguments.
+    #[serde(default)]
+    pub commands: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for CMLToClient {
+    fn default() -> Self {
+        Self {
+            commands: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for CMLToClient {
+    const HEADER: &'static str = "CML";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/CMLToClient.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Asks for the commands the player may use, now and whenever they change; akashi's `command_packets` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CMLToServer {
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for CMLToServer {
+    fn default() -> Self {
+        Self {
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for CMLToServer {
+    const HEADER: &'static str = "CML";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/CMLToServer.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -982,6 +1195,43 @@ impl Packet for FM {
     const HEADER: &'static str = "FM";
     const RECEIVER: Receiver = Receiver::Client;
     const SCHEMA_ID: &'static str = "/packets/schemas/FM.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// The members of a pair group, in drawing order; Nyathena's group pairing, sent only on JSON connections.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GP {
+    /// Identifies the group.
+    #[serde(default)]
+    pub group_id: String,
+    /// Members of the group, front first.
+    #[serde(default)]
+    pub members: Vec<GPMembers>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for GP {
+    fn default() -> Self {
+        Self {
+            group_id: Default::default(),
+            members: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for GP {
+    const HEADER: &'static str = "GP";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/GP.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -1388,6 +1638,7 @@ impl Default for MCToClient {
                 fade_in: false,
                 fade_out: false,
                 sync_position: false,
+                no_repeat: false,
             },
             extras: Extras::new(),
         }
@@ -1437,6 +1688,7 @@ impl Default for MCToServer {
                 fade_in: false,
                 fade_out: false,
                 sync_position: false,
+                no_repeat: false,
             },
             extras: Extras::new(),
         }
@@ -1446,6 +1698,84 @@ impl Packet for MCToServer {
     const HEADER: &'static str = "MC";
     const RECEIVER: Receiver = Receiver::Server;
     const SCHEMA_ID: &'static str = "/packets/schemas/MCToServer.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// How the character and the text of the MS that follows look, with the look of its pair partner. The `message_extras` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MEXToClient {
+    /// Sprite look options of the speaker, as in MEX to the server.
+    #[serde(default)]
+    pub look: String,
+    /// Text effects of the message, as in MEX to the server.
+    #[serde(default)]
+    pub text_effects: String,
+    /// Sprite look options of the pair partner.
+    #[serde(default)]
+    pub partner_look: String,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for MEXToClient {
+    fn default() -> Self {
+        Self {
+            look: String::new(),
+            text_effects: String::new(),
+            partner_look: String::new(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for MEXToClient {
+    const HEADER: &'static str = "MEX";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/MEXToClient.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// How the character and the text of the client's next MS look; with both fields empty, asks to get them for other players' messages too. The `message_extras` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MEXToServer {
+    /// Sprite look options, `;`-separated, e.g. `tint=ff8800;opacity=80`; only clients read them.
+    #[serde(default)]
+    pub look: String,
+    /// Text effects, `<start>.<length>.<effect>` entries `;`-separated; only clients read them.
+    #[serde(default)]
+    pub text_effects: String,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for MEXToServer {
+    fn default() -> Self {
+        Self {
+            look: String::new(),
+            text_effects: String::new(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for MEXToServer {
+    const HEADER: &'static str = "MEX";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/MEXToServer.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -1492,6 +1822,9 @@ pub struct MSToClient {
     /// Shout bubble (objection etc.) shown before the message.
     #[serde(default)]
     pub shout_modifier: ShoutModifier,
+    /// Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_shout: Option<String>,
     /// 1-based index of the evidence item to present; 0 for none.
     #[serde(default)]
     pub evidence_id: f64,
@@ -1552,6 +1885,12 @@ pub struct MSToClient {
     /// Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md).
     #[serde(default)]
     pub effect: Effect,
+    /// Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blip_name: Option<String>,
+    /// Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slide: Option<bool>,
     /// JSON keys the schema does not define; FantaCode never carries them.
     #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
@@ -1571,6 +1910,7 @@ impl Default for MSToClient {
             char_id: Default::default(),
             sfx_delay: 0.0,
             shout_modifier: ShoutModifier::None,
+            custom_shout: None,
             evidence_id: 0.0,
             flip: Flip::None,
             realization: false,
@@ -1595,6 +1935,8 @@ impl Default for MSToClient {
                 folder: String::new(),
                 sound: String::new(),
             },
+            blip_name: None,
+            slide: None,
             extras: Extras::new(),
         }
     }
@@ -1649,6 +1991,9 @@ pub struct MSToServer {
     /// Shout bubble (objection etc.) shown before the message.
     #[serde(default)]
     pub shout_modifier: ShoutModifier,
+    /// Name of the custom shout, read as the filename (extension included or not) in `custom_objections/`; only meaningful when `shout_modifier` is `custom`. Packed onto the `shout_modifier` slot as `4&<name>`. Absent when the shout has no name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_shout: Option<String>,
     /// 1-based index of the evidence item to present; 0 for none.
     #[serde(default)]
     pub evidence_id: f64,
@@ -1697,6 +2042,12 @@ pub struct MSToServer {
     /// Screen-effect overlay request, packed on the wire as `name|folder|sound` (see EFFECTS.md).
     #[serde(default)]
     pub effect: Effect,
+    /// Name of the blip sound set for this message, from `sounds/blips`; empty for the character's own. Sent only on servers with custom blips; absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blip_name: Option<String>,
+    /// Slide the viewport to the new position when the message moves to another one. Sent only on servers with custom blips; absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slide: Option<bool>,
     /// JSON keys the schema does not define; FantaCode never carries them.
     #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
@@ -1716,6 +2067,7 @@ impl Default for MSToServer {
             char_id: Default::default(),
             sfx_delay: 0.0,
             shout_modifier: ShoutModifier::None,
+            custom_shout: None,
             evidence_id: 0.0,
             flip: Flip::None,
             realization: false,
@@ -1736,6 +2088,8 @@ impl Default for MSToServer {
                 folder: String::new(),
                 sound: String::new(),
             },
+            blip_name: None,
+            slide: None,
             extras: Extras::new(),
         }
     }
@@ -1744,6 +2098,39 @@ impl Packet for MSToServer {
     const HEADER: &'static str = "MS";
     const RECEIVER: Receiver = Receiver::Server;
     const SCHEMA_ID: &'static str = "/packets/schemas/MSToServer.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Mutes a character: the client may not send IC messages while it plays it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MU {
+    /// Character to mute, or -1 for every character.
+    #[serde(default)]
+    pub char_id: f64,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for MU {
+    fn default() -> Self {
+        Self {
+            char_id: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for MU {
+    const HEADER: &'static str = "MU";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/MU.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -1785,6 +2172,219 @@ impl Packet for PE {
     const HEADER: &'static str = "PE";
     const RECEIVER: Receiver = Receiver::Server;
     const SCHEMA_ID: &'static str = "/packets/schemas/PE.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Somebody invites the player into their pair group; the answer is the command `/accept` or `/deny`. With no seconds left, that invitation is over. The `pair_groups` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PGI {
+    /// Player who invites.
+    #[serde(default)]
+    pub uid: i64,
+    /// Name of the player who invites.
+    #[serde(default)]
+    pub name: String,
+    /// How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.
+    #[serde(default)]
+    pub layout: String,
+    /// How many players are in the group now.
+    #[serde(default)]
+    pub members: i64,
+    /// How long the invitation stays open; 0 when it is over.
+    #[serde(default)]
+    pub seconds: i64,
+    /// Name of the group; empty when it has none.
+    #[serde(default)]
+    pub group: String,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for PGI {
+    fn default() -> Self {
+        Self {
+            uid: -1,
+            name: String::new(),
+            layout: String::new(),
+            members: 0,
+            seconds: 0,
+            group: String::new(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for PGI {
+    const HEADER: &'static str = "PGI";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/PGI.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Where the player stands now, for the others in their pair group, who get it with the next PG. It is the same as in an MS, without saying something. The `pair_groups` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PGP {
+    /// Horizontal and vertical offset, in percent of the viewport.
+    #[serde(default)]
+    pub offset: Offset,
+    /// Mirror the character horizontally.
+    #[serde(default)]
+    pub flip: Flip,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for PGP {
+    fn default() -> Self {
+        Self {
+            offset: Offset { x: 0.0, y: 0.0 },
+            flip: Flip::None,
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for PGP {
+    const HEADER: &'static str = "PGP";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/PGP.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// The pair group in which the MS that follows is spoken, sent right before that MS and its MEX. The `pair_groups` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PGS {
+    /// How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.
+    #[serde(default)]
+    pub layout: String,
+    /// Player with the main stage in the `commentary` layout.
+    #[serde(default)]
+    pub focus: i64,
+    /// Player who speaks; how they look is in the MS and the MEX.
+    #[serde(default)]
+    pub speaker: i64,
+    /// One player per entry, from front to back, each a JSON object as text: `uid`, and for all but the speaker `name`, `emote`, `pos`, `x`, `y`, `flip` and `look`.
+    #[serde(default)]
+    pub members: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for PGS {
+    fn default() -> Self {
+        Self {
+            layout: String::new(),
+            focus: -1,
+            speaker: -1,
+            members: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for PGS {
+    const HEADER: &'static str = "PGS";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/PGS.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// The pair group of the player, sent again whenever it changes; without members they are in none. The `pair_groups` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PGToClient {
+    /// How the group is shown: `together`, `follow`, `commentary` or `wide`; a client shows one that it does not know as `together`.
+    #[serde(default)]
+    pub layout: String,
+    /// Player who may change the group.
+    #[serde(default)]
+    pub admin: i64,
+    /// Player with the main stage in the `commentary` layout.
+    #[serde(default)]
+    pub focus: i64,
+    /// Name that the admin gave the group; empty when it has none.
+    #[serde(default)]
+    pub name: String,
+    /// One player per entry, from front to back, each a JSON object as text: `uid`, where they stand as `x`, `y` and `flip` unless that is the middle, and `pending` while they have not answered.
+    #[serde(default)]
+    pub members: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for PGToClient {
+    fn default() -> Self {
+        Self {
+            layout: String::new(),
+            admin: -1,
+            focus: -1,
+            name: String::new(),
+            members: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for PGToClient {
+    const HEADER: &'static str = "PG";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/PGToClient.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Asks for PG, PGI and PGS, which are only sent to clients that asked. The `pair_groups` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PGToServer {
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for PGToServer {
+    fn default() -> Self {
+        Self {
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for PGToServer {
+    const HEADER: &'static str = "PG";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/PGToServer.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -1882,7 +2482,7 @@ pub struct PU {
     /// Which field `data` holds.
     #[serde(default, rename = "type")]
     pub r#type: PlayerDataType,
-    /// New value; a decimal area index for `area_id`.
+    /// New value; a decimal area index for `area_id`. An `ipid` goes only to moderators, and an empty one never clears a known IPID.
     #[serde(default)]
     pub data: String,
     /// JSON keys the schema does not define; FantaCode never carries them.
@@ -2071,6 +2671,35 @@ impl Packet for RMC {
     }
 }
 
+/// Makes the player this packet's player mark names leave the connection; the first player leaves only with the connection.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RP {
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for RP {
+    fn default() -> Self {
+        Self {
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for RP {
+    const HEADER: &'static str = "RP";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/RP.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
 /// Plays a testimony or verdict animation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RTToClient {
@@ -2168,6 +2797,39 @@ impl Packet for SC {
     const HEADER: &'static str = "SC";
     const RECEIVER: Receiver = Receiver::Client;
     const SCHEMA_ID: &'static str = "/packets/schemas/SC.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Sets the positions the client offers in its position list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SD {
+    /// Position names, e.g. `def`, `pro`, `wit`.
+    #[serde(default)]
+    pub positions: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for SD {
+    fn default() -> Self {
+        Self {
+            positions: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for SD {
+    const HEADER: &'static str = "SD";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/SD.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -2379,6 +3041,76 @@ impl Packet for ST {
     }
 }
 
+/// The settings of one page, or the list of pages; sent again whenever it changes. A page without entries is one the player may not open.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct STLToClient {
+    /// Page these settings belong to; empty for the list of pages.
+    #[serde(default)]
+    pub page: String,
+    /// One setting, or one page when `page` is empty, per entry, each a JSON object as text.
+    #[serde(default)]
+    pub settings: Vec<String>,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for STLToClient {
+    fn default() -> Self {
+        Self {
+            page: Default::default(),
+            settings: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for STLToClient {
+    const HEADER: &'static str = "STL";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/STLToClient.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Asks for one page of settings, or for the list of pages, now and whenever it changes; akashi's `settings_list` feature.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct STLToServer {
+    /// Page to send, e.g. `area`, `server` or `plugin/<id>`; empty asks for the list of pages.
+    #[serde(default)]
+    pub page: String,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for STLToServer {
+    fn default() -> Self {
+        Self {
+            page: String::new(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for STLToServer {
+    const HEADER: &'static str = "STL";
+    const RECEIVER: Receiver = Receiver::Server;
+    const SCHEMA_ID: &'static str = "/packets/schemas/STLToServer.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
 /// Controls a countdown clock.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TI {
@@ -2410,6 +3142,39 @@ impl Packet for TI {
     const HEADER: &'static str = "TI";
     const RECEIVER: Receiver = Receiver::Client;
     const SCHEMA_ID: &'static str = "/packets/schemas/TI.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
+/// Lifts a mute that MU set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UM {
+    /// Character to unmute, or -1 for every character.
+    #[serde(default)]
+    pub char_id: f64,
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for UM {
+    fn default() -> Self {
+        Self {
+            char_id: Default::default(),
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for UM {
+    const HEADER: &'static str = "UM";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/UM.schema.json";
 
     fn extras(&self) -> &Extras {
         &self.extras
@@ -2519,6 +3284,35 @@ impl Packet for Askchaa {
     }
 }
 
+/// Keepalive some servers send; it needs no reply, and AO2-Client only leaves it out of its debug log.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Checkconnection {
+    /// JSON keys the schema does not define; FantaCode never carries them.
+    #[serde(rename = "$extras", default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
+}
+
+impl Default for Checkconnection {
+    fn default() -> Self {
+        Self {
+            extras: Extras::new(),
+        }
+    }
+}
+impl Packet for Checkconnection {
+    const HEADER: &'static str = "checkconnection";
+    const RECEIVER: Receiver = Receiver::Client;
+    const SCHEMA_ID: &'static str = "/packets/schemas/checkconnection.schema.json";
+
+    fn extras(&self) -> &Extras {
+        &self.extras
+    }
+
+    fn extras_mut(&mut self) -> &mut Extras {
+        &mut self.extras
+    }
+}
+
 /// First packet from the server; the client replies with HI.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Decryptor {
@@ -2554,9 +3348,12 @@ impl Packet for Decryptor {
 
 /// Client-to-server packets (the server receives them), keyed by wire header.
 pub static C2S: &[(&str, &str)] = &[
+    ("AP", "/packets/schemas/APToServer.schema.json"),
     ("CASEA", "/packets/schemas/CASEAToServer.schema.json"),
     ("CC", "/packets/schemas/CC.schema.json"),
     ("CH", "/packets/schemas/CH.schema.json"),
+    ("CMD", "/packets/schemas/CMD.schema.json"),
+    ("CML", "/packets/schemas/CMLToServer.schema.json"),
     ("CT", "/packets/schemas/CTToServer.schema.json"),
     ("DE", "/packets/schemas/DE.schema.json"),
     ("EE", "/packets/schemas/EE.schema.json"),
@@ -2565,19 +3362,25 @@ pub static C2S: &[(&str, &str)] = &[
     ("ID", "/packets/schemas/IDToServer.schema.json"),
     ("MA", "/packets/schemas/MA.schema.json"),
     ("MC", "/packets/schemas/MCToServer.schema.json"),
+    ("MEX", "/packets/schemas/MEXToServer.schema.json"),
     ("MS", "/packets/schemas/MSToServer.schema.json"),
     ("PE", "/packets/schemas/PE.schema.json"),
+    ("PG", "/packets/schemas/PGToServer.schema.json"),
+    ("PGP", "/packets/schemas/PGP.schema.json"),
     ("RC", "/packets/schemas/RC.schema.json"),
     ("RD", "/packets/schemas/RD.schema.json"),
     ("RM", "/packets/schemas/RM.schema.json"),
+    ("RP", "/packets/schemas/RP.schema.json"),
     ("RT", "/packets/schemas/RTToServer.schema.json"),
     ("SETCASE", "/packets/schemas/SETCASE.schema.json"),
+    ("STL", "/packets/schemas/STLToServer.schema.json"),
     ("ZZ", "/packets/schemas/ZZToServer.schema.json"),
     ("askchaa", "/packets/schemas/askchaa.schema.json"),
 ];
 
 /// Server-to-client packets (the client receives them), keyed by wire header.
 pub static S2C: &[(&str, &str)] = &[
+    ("AP", "/packets/schemas/APToClient.schema.json"),
     ("ARUP", "/packets/schemas/ARUP.schema.json"),
     ("ASS", "/packets/schemas/ASS.schema.json"),
     ("AUTH", "/packets/schemas/AUTH.schema.json"),
@@ -2587,6 +3390,7 @@ pub static S2C: &[(&str, &str)] = &[
     ("CASEA", "/packets/schemas/CASEAToClient.schema.json"),
     ("CHECK", "/packets/schemas/CHECK.schema.json"),
     ("CI", "/packets/schemas/CI.schema.json"),
+    ("CML", "/packets/schemas/CMLToClient.schema.json"),
     ("CT", "/packets/schemas/CTToClient.schema.json"),
     ("CharsCheck", "/packets/schemas/CharsCheck.schema.json"),
     ("DONE", "/packets/schemas/DONE.schema.json"),
@@ -2595,6 +3399,7 @@ pub static S2C: &[(&str, &str)] = &[
     ("FA", "/packets/schemas/FA.schema.json"),
     ("FL", "/packets/schemas/FL.schema.json"),
     ("FM", "/packets/schemas/FM.schema.json"),
+    ("GP", "/packets/schemas/GP.schema.json"),
     ("HP", "/packets/schemas/HPToClient.schema.json"),
     ("ID", "/packets/schemas/IDToClient.schema.json"),
     ("JD", "/packets/schemas/JD.schema.json"),
@@ -2602,7 +3407,12 @@ pub static S2C: &[(&str, &str)] = &[
     ("KK", "/packets/schemas/KK.schema.json"),
     ("LE", "/packets/schemas/LE.schema.json"),
     ("MC", "/packets/schemas/MCToClient.schema.json"),
+    ("MEX", "/packets/schemas/MEXToClient.schema.json"),
     ("MS", "/packets/schemas/MSToClient.schema.json"),
+    ("MU", "/packets/schemas/MU.schema.json"),
+    ("PG", "/packets/schemas/PGToClient.schema.json"),
+    ("PGI", "/packets/schemas/PGI.schema.json"),
+    ("PGS", "/packets/schemas/PGS.schema.json"),
     ("PN", "/packets/schemas/PN.schema.json"),
     ("PR", "/packets/schemas/PR.schema.json"),
     ("PU", "/packets/schemas/PU.schema.json"),
@@ -2610,12 +3420,19 @@ pub static S2C: &[(&str, &str)] = &[
     ("RMC", "/packets/schemas/RMC.schema.json"),
     ("RT", "/packets/schemas/RTToClient.schema.json"),
     ("SC", "/packets/schemas/SC.schema.json"),
+    ("SD", "/packets/schemas/SD.schema.json"),
     ("SI", "/packets/schemas/SI.schema.json"),
     ("SM", "/packets/schemas/SM.schema.json"),
     ("SP", "/packets/schemas/SP.schema.json"),
     ("ST", "/packets/schemas/ST.schema.json"),
+    ("STL", "/packets/schemas/STLToClient.schema.json"),
     ("TI", "/packets/schemas/TI.schema.json"),
+    ("UM", "/packets/schemas/UM.schema.json"),
     ("ZZ", "/packets/schemas/ZZToClient.schema.json"),
+    (
+        "checkconnection",
+        "/packets/schemas/checkconnection.schema.json",
+    ),
     ("decryptor", "/packets/schemas/decryptor.schema.json"),
 ];
 

@@ -19,6 +19,8 @@ pub struct FieldDef {
     pub ident: String,
     pub ty: String,
     pub default: String,
+    /// The packet can leave the field out.
+    pub optional: bool,
     pub doc: Option<String>,
 }
 
@@ -67,8 +69,26 @@ impl<'a> Renderer<'a> {
                 ident: field_ident(key),
                 ty,
                 default: self.default_expr(sub),
+                optional: false,
                 doc: description(sub),
             });
+        }
+        fields
+    }
+
+    /// The fields of a packet, where a property that is neither required nor
+    /// defaulted is an `Option`.
+    pub fn packet_fields(&mut self, schema: &Value, struct_hint: &str) -> Vec<FieldDef> {
+        let mut fields = self.struct_fields(schema, struct_hint);
+        let required = schema.get("required").and_then(Value::as_array);
+        for field in &mut fields {
+            let is_required =
+                required.is_some_and(|names| names.iter().any(|name| *name == field.key));
+            if !is_required && schema["properties"][&field.key].get("default").is_none() {
+                field.ty = format!("Option<{}>", field.ty);
+                field.default = "None".to_string();
+                field.optional = true;
+            }
         }
         fields
     }

@@ -25,6 +25,8 @@ use serde_json::Value;
 use crate::custom::{decode_custom, encode_custom, is_spec_header};
 use crate::decode::{decode_value, read_header};
 use crate::error::Error;
+use crate::fanta::is_json_only;
+use crate::schema;
 use crate::{encode, packets, Packet, Receiver, WireMode};
 
 /// An inbound malformed-frame hook.
@@ -292,6 +294,10 @@ impl Session {
             Role::Server => packets::s2c_schema_id(&header),
             Role::Client => packets::c2s_schema_id(&header),
         };
+        // A packet without a FantaCode form is unknown there.
+        let schema_id = schema_id.filter(|id| {
+            wire.starts_with('{') || !schema::schema(id).is_some_and(|s| is_json_only(&s))
+        });
         let Some(schema_id) = schema_id else {
             self.unknown_header(&header, wire);
             return;

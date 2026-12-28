@@ -620,6 +620,8 @@ pub enum PlayerDataType {
     Showname,
     #[serde(rename = "area_id")]
     AreaId,
+    #[serde(rename = "ipid")]
+    Ipid,
 }
 
 impl PlayerDataType {
@@ -630,6 +632,7 @@ impl PlayerDataType {
             Self::CharName => "char_name",
             Self::Showname => "showname",
             Self::AreaId => "area_id",
+            Self::Ipid => "ipid",
         }
     }
 
@@ -640,6 +643,7 @@ impl PlayerDataType {
             Self::CharName => 1,
             Self::Showname => 2,
             Self::AreaId => 3,
+            Self::Ipid => 4,
         }
     }
 
@@ -650,6 +654,7 @@ impl PlayerDataType {
             1 => Some(Self::CharName),
             2 => Some(Self::Showname),
             3 => Some(Self::AreaId),
+            4 => Some(Self::Ipid),
             _ => None,
         }
     }
@@ -670,6 +675,7 @@ impl FromStr for PlayerDataType {
             "char_name" => Ok(Self::CharName),
             "showname" => Ok(Self::Showname),
             "area_id" => Ok(Self::AreaId),
+            "ipid" => Ok(Self::Ipid),
             _ => Err(crate::Error::new(format!(
                 "invalid value {value:?} for enum PlayerDataType"
             ))),
@@ -865,31 +871,25 @@ impl FromStr for ShoutModifier {
     }
 }
 
-/// Character position. Wire values are the lowercase 3-letter codes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+/// Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub enum Side {
     #[default]
-    #[serde(rename = "def")]
     Def,
-    #[serde(rename = "pro")]
     Pro,
-    #[serde(rename = "hld")]
     Hld,
-    #[serde(rename = "hlp")]
     Hlp,
-    #[serde(rename = "wit")]
     Wit,
-    #[serde(rename = "jud")]
     Jud,
-    #[serde(rename = "jur")]
     Jur,
-    #[serde(rename = "sea")]
     Sea,
+    /// Any other text. Use `From` to build a value, so a known text gets its own variant.
+    Other(String),
 }
 
 impl Side {
     /// The wire value as a string.
-    pub const fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Self::Def => "def",
             Self::Pro => "pro",
@@ -899,7 +899,38 @@ impl Side {
             Self::Jud => "jud",
             Self::Jur => "jur",
             Self::Sea => "sea",
+            Self::Other(text) => text,
         }
+    }
+}
+
+impl From<&str> for Side {
+    fn from(value: &str) -> Self {
+        match value {
+            "def" => Self::Def,
+            "pro" => Self::Pro,
+            "hld" => Self::Hld,
+            "hlp" => Self::Hlp,
+            "wit" => Self::Wit,
+            "jud" => Self::Jud,
+            "jur" => Self::Jur,
+            "sea" => Self::Sea,
+            _ => Self::Other(value.to_string()),
+        }
+    }
+}
+
+impl From<String> for Side {
+    fn from(value: String) -> Self {
+        Self::from(value.as_str())
+    }
+}
+
+impl FromStr for Side {
+    type Err = std::convert::Infallible;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(value))
     }
 }
 
@@ -909,23 +940,15 @@ impl fmt::Display for Side {
     }
 }
 
-impl FromStr for Side {
-    type Err = crate::Error;
+impl Serialize for Side {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
 
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "def" => Ok(Self::Def),
-            "pro" => Ok(Self::Pro),
-            "hld" => Ok(Self::Hld),
-            "hlp" => Ok(Self::Hlp),
-            "wit" => Ok(Self::Wit),
-            "jud" => Ok(Self::Jud),
-            "jur" => Ok(Self::Jur),
-            "sea" => Ok(Self::Sea),
-            _ => Err(crate::Error::new(format!(
-                "invalid value {value:?} for enum Side"
-            ))),
-        }
+impl<'de> Deserialize<'de> for Side {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::from)
     }
 }
 

@@ -110,6 +110,7 @@ fn wire_bits_pack_and_unpack() {
             fade_in: true,
             fade_out: true,
             sync_position: false,
+            ..MusicEffects::default()
         },
         ..Default::default()
     };

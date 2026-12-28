@@ -20,6 +20,8 @@ pub struct EnumDef {
     pub schema: Value,
     pub values: Vec<String>,
     pub wire_ints: Option<Vec<i64>>,
+    /// `x-known-values`: any other text is valid too.
+    pub open: bool,
     pub description: Option<String>,
 }
 
@@ -66,7 +68,9 @@ pub fn load(meta: &Path) -> Result<Spec, Box<dyn Error>> {
         let id = schema_id(&schema, &format!("/types/{name}.schema.json"));
         schemas.insert(id.clone(), schema.clone());
         schema_text.insert(id, text);
-        if let Some(values) = schema.get("enum").and_then(Value::as_array) {
+        let known = schema.get("x-known-values");
+        if let Some(values) = schema.get("enum").or(known).and_then(Value::as_array) {
+            let open = known.is_some();
             let values = values
                 .iter()
                 .map(|v| {
@@ -87,6 +91,7 @@ pub fn load(meta: &Path) -> Result<Spec, Box<dyn Error>> {
                     schema,
                     values,
                     wire_ints,
+                    open,
                 },
             );
         } else {

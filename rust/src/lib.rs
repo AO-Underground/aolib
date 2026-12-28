@@ -29,6 +29,7 @@ pub mod error;
 pub mod fanta;
 #[allow(clippy::all, dead_code)]
 pub mod generated;
+pub mod playermark;
 pub mod schema;
 pub mod session;
 pub mod ticks;
@@ -48,6 +49,7 @@ pub use error::Error;
 pub use fanta::{escape_fanta, unescape_fanta};
 pub use generated::packets;
 pub use generated::{enums::*, types::*};
+pub use playermark::{add_player_mark, split_player_mark};
 pub use session::{
     DecodeErrorHook, EncodeErrorHook, HandlerErrorHook, MalformedFrameHook, Session, SessionConfig,
     UnhandledHook, UnknownHeaderHook,

@@ -66,6 +66,22 @@ let fanta = aolib::encode(&packet, WireMode::Fanta)?;
 let json = aolib::encode(&packet, WireMode::Json)?;
 ```
 
+A position (`Side`) is any text: the known ones are variants, and `Side::from(text)`
+keeps others in `Side::Other`, so `Side` is not `Copy`. A field that is neither
+required nor defaulted (`position` of `BN`; `custom_shout`, `blip_name` and `slide`
+of `MS`) is an `Option`, `None` when the packet leaves it out.
+
+An MS to the client with fewer than 15 fields is refused. In the same MS, an
+unknown number in an enum field, a yes/no slot other than `1` and a number that is
+none read as AO2-Client treats them (`x-fanta-unknown` in the spec); only a
+`char_id` that is no number is refused.
+
+`GP` has no FantaCode form: encoding it as FantaCode is an error, and a session
+reports a FantaCode frame with its header as unknown.
+
+`split_player_mark(frame)` splits Akashi's `@<player>#` mark off a FantaCode or JSON
+frame, and `add_player_mark(player, packet)` puts one in front.
+
 The untyped surface is available when a packet type is not known at compile
 time:
 
