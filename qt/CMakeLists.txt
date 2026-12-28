@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(aolib_qt
-    VERSION 2.6.9
+    VERSION 2.7.0
     DESCRIPTION "Attorney Online 2 protocol for Qt (aolib-qt)"
     LANGUAGES CXX)
 

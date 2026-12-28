@@ -4,5 +4,5 @@
 #include "aolib/aolib.hpp"
 
 TEST_CASE("aolib-cpp reports its version") {
-    CHECK(std::string(aolib::version()) == std::string("2.6.9"));
+    CHECK(std::string(aolib::version()) == std::string("2.7.0"));
 }
