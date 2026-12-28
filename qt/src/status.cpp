@@ -4,7 +4,7 @@ namespace ao2::detail {
 
 void Status::failField(QLatin1StringView field, const QString &problem)
 {
-    fail(QString(field) + QLatin1StringView(": ") + problem);
+    fail(QString(field) + QStringLiteral(": ") + problem);
 }
 
 void Status::absorb(const Status &other, QLatin1StringView field)
@@ -15,17 +15,17 @@ void Status::absorb(const Status &other, QLatin1StringView field)
 
 QString notANumber(QStringView token)
 {
-    return QLatin1StringView("not a number: '") + token + QLatin1Char('\'');
+    return QStringLiteral("not a number: '") + token.toString() + QLatin1Char('\'');
 }
 
 QString unknownNumber(int number)
 {
-    return QLatin1StringView("unknown value ") + QString::number(number);
+    return QStringLiteral("unknown value ") + QString::number(number);
 }
 
 QString unknownName(QStringView name)
 {
-    return QLatin1StringView("unknown value '") + name + QLatin1Char('\'');
+    return QStringLiteral("unknown value '") + name.toString() + QLatin1Char('\'');
 }
 
 } // namespace ao2::detail

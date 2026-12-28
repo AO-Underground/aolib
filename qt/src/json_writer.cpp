@@ -29,7 +29,7 @@ void appendString(QString &out, QStringView text)
         case u'\t': out += QLatin1StringView("\\t"); break;
         default:
             if (c.unicode() < controlLimit)
-                out += QLatin1StringView("\\u") + QString::number(c.unicode(), hexBase).rightJustified(hexWidth, u'0');
+                out += QStringLiteral("\\u") + QString::number(c.unicode(), hexBase).rightJustified(hexWidth, u'0');
             else
                 out += c;
         }
@@ -80,7 +80,7 @@ QString JsonWriter::frame(const QJsonObject &extras)
 {
     for (const QString &key : sortedKeys(extras)) {
         if (key.startsWith(u'$') || std::ranges::find(m_keys, key) != m_keys.end()) {
-            fail(QLatin1StringView("extras key '") + key + QLatin1StringView("' collides with a field or a reserved name"));
+            fail(QStringLiteral("extras key '") + key + QStringLiteral("' collides with a field or a reserved name"));
             return {};
         }
         if (!m_first)

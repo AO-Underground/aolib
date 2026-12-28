@@ -28,7 +28,7 @@ std::expected<Variant, QString> readTextAs(TextReader &in)
 {
     if constexpr (minSlots<Packet> > 0) {
         if (!in.hasSlots(minSlots<Packet>))
-            return std::unexpected(QLatin1StringView("needs at least ") + QString::number(minSlots<Packet>) + QLatin1StringView(" fields"));
+            return std::unexpected(QStringLiteral("needs at least ") + QString::number(minSlots<Packet>) + QStringLiteral(" fields"));
     }
     Packet packet;
     readText(in, packet);

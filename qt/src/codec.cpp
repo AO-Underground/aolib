@@ -76,7 +76,7 @@ template<class Variant>
 std::expected<Variant, ParseError> finish(std::optional<std::expected<Variant, QString>> result, QStringView header)
 {
     if (!result)
-        return std::unexpected(ParseError{ParseError::Kind::UnknownHeader, header.toString(), u"unknown header '"_s + header + u"'"_s});
+        return std::unexpected(ParseError{ParseError::Kind::UnknownHeader, header.toString(), u"unknown header '"_s + header.toString() + u"'"_s});
     if (!*result)
         return std::unexpected(damaged(header.toString(), result->error()));
     return std::move(**result);

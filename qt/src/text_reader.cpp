@@ -74,7 +74,7 @@ void TextReader::boolean(bool &out, QLatin1StringView name)
     if (!slot)
         return;
     if (*slot != u"0" && *slot != u"1")
-        return failField(name, QLatin1StringView("expected 0 or 1, got '") + *slot + QLatin1Char('\''));
+        return failField(name, QStringLiteral("expected 0 or 1, got '") + slot->toString() + QLatin1Char('\''));
     out = *slot == u"1";
 }
 
@@ -85,7 +85,7 @@ void TextReader::boolean(std::optional<bool> &out, QLatin1StringView name)
     if (!slot)
         return;
     if (*slot != u"0" && *slot != u"1")
-        return failField(name, QLatin1StringView("expected 0 or 1, got '") + *slot + QLatin1Char('\''));
+        return failField(name, QStringLiteral("expected 0 or 1, got '") + slot->toString() + QLatin1Char('\''));
     value = *slot == u"1";
     out = value;
 }

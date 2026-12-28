@@ -31,7 +31,7 @@ std::optional<QString> addPlayerMark(int player, QStringView frame)
 {
     if (player < 0)
         return std::nullopt;
-    return QLatin1Char('@') + QString::number(player) + QLatin1Char('#') + frame;
+    return QLatin1Char('@') + QString::number(player) + QLatin1Char('#') + frame.toString();
 }
 
 } // namespace ao2

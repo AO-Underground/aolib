@@ -23,7 +23,7 @@ TextWriter::TextWriter(QChar separator)
 
 QString TextWriter::frame() const
 {
-    return m_text + QLatin1StringView("#%");
+    return m_text + QStringLiteral("#%");
 }
 
 void TextWriter::beginSlot()
@@ -43,7 +43,7 @@ void TextWriter::string(const QString &value)
 {
     // A separator of an object or list must not appear in its text: escaping leaves it alone.
     if (m_separator != slotSeparator && m_separator != u'&' && value.contains(m_separator))
-        return fail(QLatin1StringView("text contains the separator '") + QString(m_separator) + QLatin1Char('\''));
+        return fail(QStringLiteral("text contains the separator '") + QString(m_separator) + QLatin1Char('\''));
     appendText(value);
 }
 
