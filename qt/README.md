@@ -57,3 +57,7 @@ The tests read every vector of `conformance/` in both formats and directions.
 cmake -S cpp -B build-gen && cmake --build build-gen --target aolib-gen
 cd cpp && ../build-gen/aolib-gen -meta ../spec -out . -qt-out ../qt
 ```
+
+## License
+
+MIT, matching the rest of the `aolib` family. See [`LICENSE`](LICENSE).
