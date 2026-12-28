@@ -42,6 +42,7 @@ import {
   type C2SOutputs,
   type S2COutputs,
 } from "../generated/packets";
+import { isJsonOnly } from "./fanta";
 import type { JsonSchema } from "./types";
 
 // Public types
@@ -236,7 +237,7 @@ function makeSession(role: Role, config: SessionConfig): ServerSession & ClientS
     }
 
     const schema = inboundSchemas[header];
-    if (!schema) {
+    if (!schema || (isJsonOnly(schema) && !wire.startsWith("{"))) {
       if (!callHook(config.onUnknownHeader, header, wire)) {
         defaultUnknownHeader(header, wire);
       }

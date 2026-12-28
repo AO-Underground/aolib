@@ -21,16 +21,19 @@ interface Vector {
   id: string;
   header: string;
   receiver: "server" | "client";
-  fanta: string;
+  /** Null for a packet without a FantaCode form (`x-json-only`). */
+  fanta: string | null;
   json: Record<string, unknown>;
 }
 
 const c2s = c2sSchemas as unknown as Record<string, JsonSchema>;
 const s2c = s2cSchemas as unknown as Record<string, JsonSchema>;
 
-const vectors = JSON.parse(
-  readFileSync(join(import.meta.dir, "..", "..", "conformance", "vectors.json"), "utf8"),
-) as Vector[];
+function loadVectors(file: string): Vector[] {
+  return JSON.parse(readFileSync(join(import.meta.dir, "..", "..", "conformance", file), "utf8")) as Vector[];
+}
+
+const vectors = [...loadVectors("vectors.json"), ...loadVectors("extended.json")];
 
 describe("conformance vectors (interop with aolib-go)", () => {
   it("has vectors", () => {
@@ -43,11 +46,14 @@ describe("conformance vectors (interop with aolib-go)", () => {
       if (!schema) throw new Error(`no schema for ${v.header}`);
 
       const fromJson = decode(schema, JSON.stringify(v.json));
-      const fromFanta = decode(schema, v.fanta);
-      expect(fromFanta).toEqual(fromJson);
-
-      expect(encode(schema, fromJson, "fanta")).toBe(v.fanta);
       expect(encode(schema, fromJson, "json")).toBe(JSON.stringify(v.json));
+      if (v.fanta === null) {
+        expect(() => encode(schema, fromJson, "fanta")).toThrow();
+        return;
+      }
+
+      expect(decode(schema, v.fanta)).toEqual(fromJson);
+      expect(encode(schema, fromJson, "fanta")).toBe(v.fanta);
     });
   }
 });
@@ -72,15 +78,13 @@ describe("custom packet conformance", () => {
 
 // Malformed packets real servers send: the fanta form must decode like the JSON form.
 describe("lenient decoding", () => {
-  const lenient = JSON.parse(
-    readFileSync(join(import.meta.dir, "..", "..", "conformance", "lenient.json"), "utf8"),
-  ) as Vector[];
+  const lenient = [...loadVectors("lenient.json"), ...loadVectors("lenient-extended.json")];
 
   for (const v of lenient) {
     it(v.id, () => {
       const schema = (v.receiver === "server" ? c2s : s2c)[v.header];
       if (!schema) throw new Error(`no schema for ${v.header}`);
-      expect(decode(schema, v.fanta)).toEqual(decode(schema, JSON.stringify(v.json)));
+      expect(decode(schema, v.fanta!)).toEqual(decode(schema, JSON.stringify(v.json)));
     });
   }
 });

@@ -24,6 +24,9 @@ export {
 // Custom packets: headers the spec doesn't define (EXTENDING.md).
 export { registerPacket, type PacketOptions, type FantaForm, type JsonForm } from "./custom";
 
+// Several players on one connection (Akashi's `several_players`).
+export { splitPlayerMark, addPlayerMark, type MarkedFrame } from "./playermark";
+
 // Packet types, grouped under `aolib.packets` so the root namespace stays
 // the common surface. `packets.<Header>ToServer` / `...ToClient` is the
 // decoded shape; `...Init` is the send shape (default-bearing fields

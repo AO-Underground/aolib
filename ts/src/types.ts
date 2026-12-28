@@ -36,6 +36,7 @@ export interface JsonSchema {
    * On a nested object: join/split its sub-tokens with this separator
    * instead of the default `&` (`|` for MS effect). An all-empty object
    * encodes as bare separators (`||`), and an empty slot decodes to it.
+   * On an array of strings: the whole array is one slot, joined by it.
    */
   "x-fanta-separator"?: string;
   /** On a boolean-flag object: each property's bit, in property order; the slot is their OR. */
@@ -43,12 +44,19 @@ export interface JsonSchema {
   /** On a packet root: replace the whole walker with a registered codec. */
   "x-fanta-codec"?: string;
   /**
-   * On a numeric field (or an `x-wire-ints` enum): pack as a trailing
-   * `^`-joined suffix onto the named sibling slot (no slot of its own).
-   * Encoded only when both this field and the named base field differ from
-   * their defaults.
+   * Pack this field as a suffix onto the named sibling slot (no slot of its
+   * own). Encoded only when both this field and the named base field differ
+   * from their defaults.
    */
   "x-fanta-suffix-of"?: string;
+  /** What is between the base slot and its suffix; `^` when absent. */
+  "x-fanta-suffix-separator"?: string;
+  /** What a slot that does not fit its type reads as, instead of failing the packet. */
+  "x-fanta-unknown"?: unknown;
+  /** On a packet root: a FantaCode frame with fewer slots is refused. */
+  "x-fanta-min-slots"?: number;
+  /** On a packet root: the packet has no FantaCode form. */
+  "x-json-only"?: boolean;
 
   [key: string]: unknown;
 }

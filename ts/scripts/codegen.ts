@@ -78,6 +78,7 @@ interface EnumDef {
   name: string;            // TS enum name, also file basename
   filename: string;        // e.g. "Side.schema.json"
   values: unknown[];       // schema enum values (also the member names)
+  open: boolean;           // `x-known-values`: any other text is valid too
   description?: string;
 }
 
@@ -136,8 +137,10 @@ function loadTypesAndEnums(): {
     const name = filename.replace(/\.schema\.json$/, "");
     const description =
       typeof schema.description === "string" ? schema.description : undefined;
-    if (Array.isArray(schema.enum)) {
-      enums.set(filename, { name, filename, values: schema.enum, description });
+    const known = schema["x-known-values"];
+    const values = schema.enum ?? known;
+    if (Array.isArray(values)) {
+      enums.set(filename, { name, filename, values, open: known !== undefined, description });
     } else {
       types.set(filename, { name, filename, schema, description });
     }
@@ -262,7 +265,7 @@ function classifyProperties(schema: JsonSchema, ctx: RenderCtx): PropInfo[] {
 
 /**
  * Two interfaces per packet. `<Name>` is the decoded shape: every visible
- * field plus the `$header` literal, so it `extends Packet` and the decoded
+ * field (optional when it is neither required nor defaulted) plus the `$header` literal, so it `extends Packet` and the decoded
  * union is discriminable (`switch (p.$header)`). `<Name>Init` is the send
  * shape (default-bearing or non-required fields optional), with `$header`
  * omitted (the framing layer adds it). Other const padding (PV's `_cid`)
@@ -273,7 +276,10 @@ function emitPacketTypes(name: string, schema: JsonSchema, ctx: RenderCtx): stri
   // Decoded keeps `$header` (the discriminant); drops other const padding.
   const decoded = props
     .filter((p) => !p.hasConst || p.key === "$header")
-    .map((p) => `  ${quoteKey(p.key)}: ${p.type};`);
+    .map((p) => {
+      const optional = !p.hasDefault && !p.hasConst && !p.required;
+      return `  ${quoteKey(p.key)}${optional ? "?" : ""}: ${p.type};`;
+    });
   // Init drops all const fields (including `$header`).
   const init = props
     .filter((p) => !p.hasConst)
@@ -323,7 +329,8 @@ function emitEnumsFile(enums: Map<string, EnumDef>): string {
     // assignable. Legacy integer wire encoding lives in the schema's
     // `x-wire-ints` and is applied by the fanta walker, not here.
     parts.push(
-      `export type ${e.name} = ${e.values.map((v) => JSON.stringify(v)).join(" | ")};`,
+      // `string & {}` accepts any text and keeps the known values in completion.
+      `export type ${e.name} = ${e.values.map((v) => JSON.stringify(v)).join(" | ")}${e.open ? " | (string & {})" : ""};`,
     );
     parts.push(`export const ${e.name} = {`);
     for (const v of e.values) parts.push(`  ${String(v)}: ${JSON.stringify(v)},`);

@@ -12,6 +12,7 @@ export interface MusicEffects {
   fade_in: boolean;
   fade_out: boolean;
   sync_position: boolean;
+  no_repeat?: boolean;
 }
 
 /** Integer (x, y) screen-coordinate pair carried in MS offset / paired_offset slots. */

@@ -3,9 +3,9 @@
 import { AreaUpdateType, AuthState, CharAvailability, DeskModifier, EmoteModifier, Flip, JudgeState, MusicChannel, PenaltyBar, PlayerDataType, PlayerListUpdate, RTAnimation, ShoutModifier, Side, TextColor, TimerCommand } from "./enums";
 import { Effect, MusicEffects, Offset } from "./types";
 
-import { AreaUpdateTypeEnumSchema, AuthStateEnumSchema, CharAvailabilityEnumSchema, DeskModifierEnumSchema, EmoteModifierEnumSchema, FlipEnumSchema, JudgeStateEnumSchema, MusicChannelEnumSchema, PenaltyBarEnumSchema, PlayerDataTypeEnumSchema, PlayerListUpdateEnumSchema, RTAnimationEnumSchema, ShoutModifierEnumSchema, SideEnumSchema, TextColorEnumSchema, TimerCommandEnumSchema, EffectTypeSchema, MusicEffectsTypeSchema, OffsetTypeSchema, ARUPSchema, ASSSchema, AUTHSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHSchema, CHECKSchema, CISchema, CTToClientSchema, CTToServerSchema, CharsCheckSchema, DESchema, DONESchema, EESchema, EISchema, EMSchema, FASchema, FLSchema, FMSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MSToClientSchema, MSToServerSchema, PESchema, PNSchema, PRSchema, PUSchema, PVSchema, RCSchema, RDSchema, RMSchema, RMCSchema, RTToClientSchema, RTToServerSchema, SCSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STSchema, TISchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, decryptorSchema } from "./schemas";
+import { AreaUpdateTypeEnumSchema, AuthStateEnumSchema, CharAvailabilityEnumSchema, DeskModifierEnumSchema, EmoteModifierEnumSchema, FlipEnumSchema, JudgeStateEnumSchema, MusicChannelEnumSchema, PenaltyBarEnumSchema, PlayerDataTypeEnumSchema, PlayerListUpdateEnumSchema, RTAnimationEnumSchema, ShoutModifierEnumSchema, SideEnumSchema, TextColorEnumSchema, TimerCommandEnumSchema, EffectTypeSchema, MusicEffectsTypeSchema, OffsetTypeSchema, APToClientSchema, APToServerSchema, ARUPSchema, ASSSchema, AUTHSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHSchema, CHECKSchema, CISchema, CMDSchema, CMLToClientSchema, CMLToServerSchema, CTToClientSchema, CTToServerSchema, CharsCheckSchema, DESchema, DONESchema, EESchema, EISchema, EMSchema, FASchema, FLSchema, FMSchema, GPSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MEXToClientSchema, MEXToServerSchema, MSToClientSchema, MSToServerSchema, MUSchema, PESchema, PGISchema, PGPSchema, PGSSchema, PGToClientSchema, PGToServerSchema, PNSchema, PRSchema, PUSchema, PVSchema, RCSchema, RDSchema, RMSchema, RMCSchema, RPSchema, RTToClientSchema, RTToServerSchema, SCSchema, SDSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STSchema, STLToClientSchema, STLToServerSchema, TISchema, UMSchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, checkconnectionSchema, decryptorSchema } from "./schemas";
 
-export { ARUPSchema, ASSSchema, AUTHSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHSchema, CHECKSchema, CISchema, CTToClientSchema, CTToServerSchema, CharsCheckSchema, DESchema, DONESchema, EESchema, EISchema, EMSchema, FASchema, FLSchema, FMSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MSToClientSchema, MSToServerSchema, PESchema, PNSchema, PRSchema, PUSchema, PVSchema, RCSchema, RDSchema, RMSchema, RMCSchema, RTToClientSchema, RTToServerSchema, SCSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STSchema, TISchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, decryptorSchema } from "./schemas";
+export { APToClientSchema, APToServerSchema, ARUPSchema, ASSSchema, AUTHSchema, BBSchema, BDSchema, BNSchema, CASEAToClientSchema, CASEAToServerSchema, CCSchema, CHSchema, CHECKSchema, CISchema, CMDSchema, CMLToClientSchema, CMLToServerSchema, CTToClientSchema, CTToServerSchema, CharsCheckSchema, DESchema, DONESchema, EESchema, EISchema, EMSchema, FASchema, FLSchema, FMSchema, GPSchema, HISchema, HPToClientSchema, HPToServerSchema, IDToClientSchema, IDToServerSchema, JDSchema, KBSchema, KKSchema, LESchema, MASchema, MCToClientSchema, MCToServerSchema, MEXToClientSchema, MEXToServerSchema, MSToClientSchema, MSToServerSchema, MUSchema, PESchema, PGISchema, PGPSchema, PGSSchema, PGToClientSchema, PGToServerSchema, PNSchema, PRSchema, PUSchema, PVSchema, RCSchema, RDSchema, RMSchema, RMCSchema, RPSchema, RTToClientSchema, RTToServerSchema, SCSchema, SDSchema, SETCASESchema, SISchema, SMSchema, SPSchema, STSchema, STLToClientSchema, STLToServerSchema, TISchema, UMSchema, ZZToClientSchema, ZZToServerSchema, askchaaSchema, checkconnectionSchema, decryptorSchema } from "./schemas";
 
 
 export const enumSchemas = [AreaUpdateTypeEnumSchema, AuthStateEnumSchema, CharAvailabilityEnumSchema, DeskModifierEnumSchema, EmoteModifierEnumSchema, FlipEnumSchema, JudgeStateEnumSchema, MusicChannelEnumSchema, PenaltyBarEnumSchema, PlayerDataTypeEnumSchema, PlayerListUpdateEnumSchema, RTAnimationEnumSchema, ShoutModifierEnumSchema, SideEnumSchema, TextColorEnumSchema, TimerCommandEnumSchema];
@@ -18,6 +18,28 @@ export interface Packet {
   /** JSON keys the schema does not define; FantaCode never carries them. */
   $extras?: Record<string, unknown>;
 }
+
+export interface APToClient extends Packet {
+  $header: "AP";
+  player_id: number;
+  refusal: string;
+}
+
+export interface APToClientInit {
+  player_id: number;
+  refusal?: string;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface APToServer extends Packet {
+  $header: "AP";
+}
+
+export interface APToServerInit {
+  $extras?: Record<string, unknown>;
+}
+
 
 export interface ARUP extends Packet {
   $header: "ARUP";
@@ -79,7 +101,7 @@ export interface BDInit {
 export interface BN extends Packet {
   $header: "BN";
   background: string;
-  position: string;
+  position?: string;
 }
 
 export interface BNInit {
@@ -181,6 +203,41 @@ export interface CIInit {
     index: number;
     data: string;
   }[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface CMD extends Packet {
+  $header: "CMD";
+  name: string;
+  command: string;
+  arguments: string[];
+}
+
+export interface CMDInit {
+  name: string;
+  command: string;
+  arguments: string[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface CMLToClient extends Packet {
+  $header: "CML";
+  commands: string[];
+}
+
+export interface CMLToClientInit {
+  commands: string[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface CMLToServer extends Packet {
+  $header: "CML";
+}
+
+export interface CMLToServerInit {
   $extras?: Record<string, unknown>;
 }
 
@@ -335,6 +392,37 @@ export interface FM extends Packet {
 export interface FMInit {
   music_list: {
     name: string;
+  }[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface GP extends Packet {
+  $header: "GP";
+  group_id: string;
+  members: {
+    uid: number;
+    char_id: number;
+    name: string;
+    emote: string;
+    side: string;
+    offset: Offset;
+    flip: Flip;
+    order: number;
+  }[];
+}
+
+export interface GPInit {
+  group_id: string;
+  members: {
+    uid: number;
+    char_id: number;
+    name: string;
+    emote: string;
+    side: string;
+    offset: Offset;
+    flip: Flip;
+    order: number;
   }[];
   $extras?: Record<string, unknown>;
 }
@@ -510,6 +598,34 @@ export interface MCToServerInit {
 }
 
 
+export interface MEXToClient extends Packet {
+  $header: "MEX";
+  look: string;
+  text_effects: string;
+  partner_look: string;
+}
+
+export interface MEXToClientInit {
+  look?: string;
+  text_effects?: string;
+  partner_look?: string;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface MEXToServer extends Packet {
+  $header: "MEX";
+  look: string;
+  text_effects: string;
+}
+
+export interface MEXToServerInit {
+  look?: string;
+  text_effects?: string;
+  $extras?: Record<string, unknown>;
+}
+
+
 export interface MSToClient extends Packet {
   $header: "MS";
   desk_modifier: DeskModifier;
@@ -523,6 +639,7 @@ export interface MSToClient extends Packet {
   char_id: number;
   sfx_delay: number;
   shout_modifier: ShoutModifier;
+  custom_shout?: string;
   evidence_id: number;
   flip: Flip;
   realization: boolean;
@@ -543,6 +660,8 @@ export interface MSToClient extends Packet {
   frames_sfx: string;
   additive: boolean;
   effect: Effect;
+  blip_name?: string;
+  slide?: boolean;
 }
 
 export interface MSToClientInit {
@@ -557,6 +676,7 @@ export interface MSToClientInit {
   char_id: number;
   sfx_delay?: number;
   shout_modifier?: ShoutModifier;
+  custom_shout?: string;
   evidence_id?: number;
   flip?: Flip;
   realization?: boolean;
@@ -577,6 +697,8 @@ export interface MSToClientInit {
   frames_sfx?: string;
   additive?: boolean;
   effect?: Effect;
+  blip_name?: string;
+  slide?: boolean;
   $extras?: Record<string, unknown>;
 }
 
@@ -594,6 +716,7 @@ export interface MSToServer extends Packet {
   char_id: number;
   sfx_delay: number;
   shout_modifier: ShoutModifier;
+  custom_shout?: string;
   evidence_id: number;
   flip: Flip;
   realization: boolean;
@@ -610,6 +733,8 @@ export interface MSToServer extends Packet {
   frames_sfx: string;
   additive: boolean;
   effect: Effect;
+  blip_name?: string;
+  slide?: boolean;
 }
 
 export interface MSToServerInit {
@@ -624,6 +749,7 @@ export interface MSToServerInit {
   char_id: number;
   sfx_delay?: number;
   shout_modifier?: ShoutModifier;
+  custom_shout?: string;
   evidence_id?: number;
   flip?: Flip;
   realization?: boolean;
@@ -640,6 +766,19 @@ export interface MSToServerInit {
   frames_sfx?: string;
   additive?: boolean;
   effect?: Effect;
+  blip_name?: string;
+  slide?: boolean;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface MU extends Packet {
+  $header: "MU";
+  char_id: number;
+}
+
+export interface MUInit {
+  char_id: number;
   $extras?: Record<string, unknown>;
 }
 
@@ -655,6 +794,85 @@ export interface PEInit {
   name: string;
   description: string;
   image: string;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface PGI extends Packet {
+  $header: "PGI";
+  uid: number;
+  name: string;
+  layout: string;
+  members: number;
+  seconds: number;
+  group: string;
+}
+
+export interface PGIInit {
+  uid?: number;
+  name?: string;
+  layout?: string;
+  members?: number;
+  seconds?: number;
+  group?: string;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface PGP extends Packet {
+  $header: "PGP";
+  offset: Offset;
+  flip: Flip;
+}
+
+export interface PGPInit {
+  offset?: Offset;
+  flip?: Flip;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface PGS extends Packet {
+  $header: "PGS";
+  layout: string;
+  focus: number;
+  speaker: number;
+  members: string[];
+}
+
+export interface PGSInit {
+  layout?: string;
+  focus?: number;
+  speaker?: number;
+  members: string[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface PGToClient extends Packet {
+  $header: "PG";
+  layout: string;
+  admin: number;
+  focus: number;
+  name: string;
+  members: string[];
+}
+
+export interface PGToClientInit {
+  layout?: string;
+  admin?: number;
+  focus?: number;
+  name?: string;
+  members: string[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface PGToServer extends Packet {
+  $header: "PG";
+}
+
+export interface PGToServerInit {
   $extras?: Record<string, unknown>;
 }
 
@@ -753,6 +971,15 @@ export interface RMCInit {
 }
 
 
+export interface RP extends Packet {
+  $header: "RP";
+}
+
+export interface RPInit {
+  $extras?: Record<string, unknown>;
+}
+
+
 export interface RTToClient extends Packet {
   $header: "RT";
   animation: RTAnimation;
@@ -794,6 +1021,17 @@ export interface SCInit {
     desc?: string;
     evidence?: string;
   }[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface SD extends Packet {
+  $header: "SD";
+  positions: string[];
+}
+
+export interface SDInit {
+  positions: string[];
   $extras?: Record<string, unknown>;
 }
 
@@ -875,6 +1113,30 @@ export interface STInit {
 }
 
 
+export interface STLToClient extends Packet {
+  $header: "STL";
+  page: string;
+  settings: string[];
+}
+
+export interface STLToClientInit {
+  page: string;
+  settings: string[];
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface STLToServer extends Packet {
+  $header: "STL";
+  page: string;
+}
+
+export interface STLToServerInit {
+  page?: string;
+  $extras?: Record<string, unknown>;
+}
+
+
 export interface TI extends Packet {
   $header: "TI";
   timer_id: number;
@@ -886,6 +1148,17 @@ export interface TIInit {
   timer_id: number;
   command: TimerCommand;
   time?: number;
+  $extras?: Record<string, unknown>;
+}
+
+
+export interface UM extends Packet {
+  $header: "UM";
+  char_id: number;
+}
+
+export interface UMInit {
+  char_id: number;
   $extras?: Record<string, unknown>;
 }
 
@@ -923,6 +1196,15 @@ export interface askchaaInit {
 }
 
 
+export interface checkconnection extends Packet {
+  $header: "checkconnection";
+}
+
+export interface checkconnectionInit {
+  $extras?: Record<string, unknown>;
+}
+
+
 export interface decryptor extends Packet {
   $header: "decryptor";
   value: string;
@@ -936,10 +1218,13 @@ export interface decryptorInit {
 
 
 export const c2sSchemas = {
+  AP: APToServerSchema,
   askchaa: askchaaSchema,
   CASEA: CASEAToServerSchema,
   CC: CCSchema,
   CH: CHSchema,
+  CMD: CMDSchema,
+  CML: CMLToServerSchema,
   CT: CTToServerSchema,
   DE: DESchema,
   EE: EESchema,
@@ -948,17 +1233,23 @@ export const c2sSchemas = {
   ID: IDToServerSchema,
   MA: MASchema,
   MC: MCToServerSchema,
+  MEX: MEXToServerSchema,
   MS: MSToServerSchema,
   PE: PESchema,
+  PG: PGToServerSchema,
+  PGP: PGPSchema,
   RC: RCSchema,
   RD: RDSchema,
   RM: RMSchema,
+  RP: RPSchema,
   RT: RTToServerSchema,
   SETCASE: SETCASESchema,
+  STL: STLToServerSchema,
   ZZ: ZZToServerSchema,
 } as const;
 
 export const s2cSchemas = {
+  AP: APToClientSchema,
   ARUP: ARUPSchema,
   ASS: ASSSchema,
   AUTH: AUTHSchema,
@@ -968,7 +1259,9 @@ export const s2cSchemas = {
   CASEA: CASEAToClientSchema,
   CharsCheck: CharsCheckSchema,
   CHECK: CHECKSchema,
+  checkconnection: checkconnectionSchema,
   CI: CISchema,
+  CML: CMLToClientSchema,
   CT: CTToClientSchema,
   decryptor: decryptorSchema,
   DONE: DONESchema,
@@ -977,6 +1270,7 @@ export const s2cSchemas = {
   FA: FASchema,
   FL: FLSchema,
   FM: FMSchema,
+  GP: GPSchema,
   HP: HPToClientSchema,
   ID: IDToClientSchema,
   JD: JDSchema,
@@ -984,7 +1278,12 @@ export const s2cSchemas = {
   KK: KKSchema,
   LE: LESchema,
   MC: MCToClientSchema,
+  MEX: MEXToClientSchema,
   MS: MSToClientSchema,
+  MU: MUSchema,
+  PG: PGToClientSchema,
+  PGI: PGISchema,
+  PGS: PGSSchema,
   PN: PNSchema,
   PR: PRSchema,
   PU: PUSchema,
@@ -992,19 +1291,25 @@ export const s2cSchemas = {
   RMC: RMCSchema,
   RT: RTToClientSchema,
   SC: SCSchema,
+  SD: SDSchema,
   SI: SISchema,
   SM: SMSchema,
   SP: SPSchema,
   ST: STSchema,
+  STL: STLToClientSchema,
   TI: TISchema,
+  UM: UMSchema,
   ZZ: ZZToClientSchema,
 } as const;
 
 export type C2SInputs = {
+  AP: APToServerInit;
   askchaa: askchaaInit;
   CASEA: CASEAToServerInit;
   CC: CCInit;
   CH: CHInit;
+  CMD: CMDInit;
+  CML: CMLToServerInit;
   CT: CTToServerInit;
   DE: DEInit;
   EE: EEInit;
@@ -1013,17 +1318,23 @@ export type C2SInputs = {
   ID: IDToServerInit;
   MA: MAInit;
   MC: MCToServerInit;
+  MEX: MEXToServerInit;
   MS: MSToServerInit;
   PE: PEInit;
+  PG: PGToServerInit;
+  PGP: PGPInit;
   RC: RCInit;
   RD: RDInit;
   RM: RMInit;
+  RP: RPInit;
   RT: RTToServerInit;
   SETCASE: SETCASEInit;
+  STL: STLToServerInit;
   ZZ: ZZToServerInit;
 };
 
 export type S2CInputs = {
+  AP: APToClientInit;
   ARUP: ARUPInit;
   ASS: ASSInit;
   AUTH: AUTHInit;
@@ -1033,7 +1344,9 @@ export type S2CInputs = {
   CASEA: CASEAToClientInit;
   CharsCheck: CharsCheckInit;
   CHECK: CHECKInit;
+  checkconnection: checkconnectionInit;
   CI: CIInit;
+  CML: CMLToClientInit;
   CT: CTToClientInit;
   decryptor: decryptorInit;
   DONE: DONEInit;
@@ -1042,6 +1355,7 @@ export type S2CInputs = {
   FA: FAInit;
   FL: FLInit;
   FM: FMInit;
+  GP: GPInit;
   HP: HPToClientInit;
   ID: IDToClientInit;
   JD: JDInit;
@@ -1049,7 +1363,12 @@ export type S2CInputs = {
   KK: KKInit;
   LE: LEInit;
   MC: MCToClientInit;
+  MEX: MEXToClientInit;
   MS: MSToClientInit;
+  MU: MUInit;
+  PG: PGToClientInit;
+  PGI: PGIInit;
+  PGS: PGSInit;
   PN: PNInit;
   PR: PRInit;
   PU: PUInit;
@@ -1057,19 +1376,25 @@ export type S2CInputs = {
   RMC: RMCInit;
   RT: RTToClientInit;
   SC: SCInit;
+  SD: SDInit;
   SI: SIInit;
   SM: SMInit;
   SP: SPInit;
   ST: STInit;
+  STL: STLToClientInit;
   TI: TIInit;
+  UM: UMInit;
   ZZ: ZZToClientInit;
 };
 
 export type C2SOutputs = {
+  AP: APToServer;
   askchaa: askchaa;
   CASEA: CASEAToServer;
   CC: CC;
   CH: CH;
+  CMD: CMD;
+  CML: CMLToServer;
   CT: CTToServer;
   DE: DE;
   EE: EE;
@@ -1078,17 +1403,23 @@ export type C2SOutputs = {
   ID: IDToServer;
   MA: MA;
   MC: MCToServer;
+  MEX: MEXToServer;
   MS: MSToServer;
   PE: PE;
+  PG: PGToServer;
+  PGP: PGP;
   RC: RC;
   RD: RD;
   RM: RM;
+  RP: RP;
   RT: RTToServer;
   SETCASE: SETCASE;
+  STL: STLToServer;
   ZZ: ZZToServer;
 };
 
 export type S2COutputs = {
+  AP: APToClient;
   ARUP: ARUP;
   ASS: ASS;
   AUTH: AUTH;
@@ -1098,7 +1429,9 @@ export type S2COutputs = {
   CASEA: CASEAToClient;
   CharsCheck: CharsCheck;
   CHECK: CHECK;
+  checkconnection: checkconnection;
   CI: CI;
+  CML: CMLToClient;
   CT: CTToClient;
   decryptor: decryptor;
   DONE: DONE;
@@ -1107,6 +1440,7 @@ export type S2COutputs = {
   FA: FA;
   FL: FL;
   FM: FM;
+  GP: GP;
   HP: HPToClient;
   ID: IDToClient;
   JD: JD;
@@ -1114,7 +1448,12 @@ export type S2COutputs = {
   KK: KK;
   LE: LE;
   MC: MCToClient;
+  MEX: MEXToClient;
   MS: MSToClient;
+  MU: MU;
+  PG: PGToClient;
+  PGI: PGI;
+  PGS: PGS;
   PN: PN;
   PR: PR;
   PU: PU;
@@ -1122,11 +1461,14 @@ export type S2COutputs = {
   RMC: RMC;
   RT: RTToClient;
   SC: SC;
+  SD: SD;
   SI: SI;
   SM: SM;
   SP: SP;
   ST: ST;
+  STL: STLToClient;
   TI: TI;
+  UM: UM;
   ZZ: ZZToClient;
 };
 

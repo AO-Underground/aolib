@@ -437,7 +437,7 @@ describe("MS: request vs broadcast shape divergence", () => {
     // Sending MS without `char_id` should be rejected, the typed API
     // requires character, message, side, char_id at minimum.
     expect(() =>
-      decode(MSToClient, "MS#1#preanim#Phoenix##Hello#wit#%"),
+      decode(MSToServer, "MS#1#preanim#Phoenix##Hello#wit#%"),
     ).toThrow(/must have required property 'char_id'/);
   });
 });

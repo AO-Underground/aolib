@@ -79,8 +79,13 @@ describe("every registered packet round-trips on both wires", () => {
     )) {
       it(`${tag} ${header}`, () => {
         const min = minimalInput(schema);
-        const decF = decode(schema, encode(schema, min, "fanta"));
         const decJ = decode(schema, encode(schema, min, "json"));
+        if (schema["x-json-only"]) {
+          expect(() => encode(schema, min, "fanta")).toThrow();
+          expect(decode(schema, encode(schema, decJ, "json"))).toEqual(decJ);
+          return;
+        }
+        const decF = decode(schema, encode(schema, min, "fanta"));
         // Both wire formats decode to the same object.
         expect(decF).toEqual(decJ);
         // Re-encoding the decoded packet is stable on both.

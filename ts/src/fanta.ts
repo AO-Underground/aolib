@@ -15,9 +15,14 @@
  *                     tolerates the legacy `<and>` form on decode (offset
  *                     slot in MS). Encoders never emit `<and>`. With
  *                     `x-wire-bits`, one integer slot of OR'd flags.
- *   "array"           greedy, consumes all remaining slots
+ *   "array"           greedy, consumes all remaining slots; one slot when it
+ *                     has an `x-fanta-separator`
  *   const             emitted as the const value; on decode the slot
  *                     is consumed but the schema-fixed value is used
+ *
+ * A property that is neither required nor defaulted is optional: absent and
+ * empty are different. `x-fanta-suffix-of`, `x-fanta-min-slots` and
+ * `x-fanta-unknown` are described in spec/README.md.
  *
  * Custom packets register a codec via `x-fanta-codec` at the schema
  * level (ARUP). The codec gets the raw args array and returns the
@@ -173,9 +178,74 @@ function suffixOf(
   return undefined;
 }
 
-/** The `^`-suffix token for a suffix field: an x-wire-ints enum's integer, or a number's decimal string. */
+/** The token for a suffix field: an x-wire-ints enum's integer, a number's decimal string, or escaped text. */
 function suffixWireOf(schema: JsonSchema, value: unknown): string {
-  return wireIntOf(schema, value) ?? String(value);
+  return wireIntOf(schema, value) ?? encodeScalar(jsonType(schema), value);
+}
+
+/** Whether a suffix value is written: not its default, or, without one, set and not empty. */
+function hasSuffix(schema: JsonSchema, value: unknown): boolean {
+  if (schema.default !== undefined) return value !== schema.default;
+  return value !== undefined && value !== "";
+}
+
+/** Whether a packet can leave `name` out: neither required nor defaulted. */
+function isOptional(schema: JsonSchema, name: string, sub: JsonSchema): boolean {
+  return !schema.required?.includes(name) && sub.default === undefined && sub.const === undefined;
+}
+
+/** Whether the packet has no FantaCode form. */
+export function isJsonOnly(schema: JsonSchema): boolean {
+  return schema["x-json-only"] === true;
+}
+
+function isGreedyArray(sub: JsonSchema): boolean {
+  return jsonType(sub) === "array" && sub["x-fanta-separator"] === undefined;
+}
+
+const SIGNED_INT = /^[+-]?\d+$/;
+// AO2-Client reads numbers into a 32-bit int.
+const INT_MIN = -(2 ** 31);
+const INT_MAX = 2 ** 31 - 1;
+
+function intThatFits(token: string): number | undefined {
+  if (!SIGNED_INT.test(token)) return undefined;
+  const n = Number(token);
+  if (n < INT_MIN || n > INT_MAX) return undefined;
+  return n === 0 ? 0 : n; // "-0" is 0
+}
+
+/** Decode a slot with `x-fanta-unknown`: what does not fit its type reads as that value. */
+function decodeOrUnknown(schema: JsonSchema, token: string, name: string, baseId: string): unknown {
+  const unknown = schema["x-fanta-unknown"];
+  const ints = wireInts(schema);
+  if (ints && Array.isArray(schema.enum)) {
+    if (!SIGNED_INT.test(token)) {
+      throw new Error(`Invalid enum wire value for field '${name}': ${JSON.stringify(token)}`);
+    }
+    const n = intThatFits(token);
+    const idx = n === undefined ? -1 : ints.indexOf(n);
+    return idx === -1 ? unknown : schema.enum[idx];
+  }
+  switch (jsonType(schema)) {
+    case "boolean":
+      return token === "0" || token === "1" ? token === "1" : unknown;
+    case "integer":
+    case "number":
+      return intThatFits(token) ?? unknown;
+    case "object": {
+      const { "x-fanta-unknown": _, ...plain } = schema;
+      const properties = Object.fromEntries(
+        Object.entries(schema.properties ?? {}).map(([k, sub]) => [
+          k,
+          { ...resolveRef(sub, baseId), "x-fanta-unknown": unknown },
+        ]),
+      );
+      return decodeToken({ ...plain, properties }, token, name, baseId);
+    }
+    default:
+      throw new Error(`fanta: x-fanta-unknown does not apply to field '${name}'`);
+  }
 }
 
 function encodeToken(rawSchema: JsonSchema, value: unknown, baseId: string): string {
@@ -193,7 +263,14 @@ function encodeToken(rawSchema: JsonSchema, value: unknown, baseId: string): str
   const t = jsonType(schema);
   if (t === "array") {
     const items = schema.items ?? {};
-    return ((value ?? []) as unknown[]).map((v) => encodeToken(items, v, baseId)).join("&");
+    const tokens = ((value ?? []) as unknown[]).map((v) => encodeToken(items, v, baseId));
+    const sep = schema["x-fanta-separator"];
+    if (sep === undefined) return tokens.join("&");
+    const bad = tokens.find((token) => token.includes(sep));
+    if (bad !== undefined) {
+      throw new Error(`fanta: list item ${JSON.stringify(bad)} contains the separator ${JSON.stringify(sep)}`);
+    }
+    return tokens.join(sep);
   }
   const bits = wireBits(schema);
   if (bits) {
@@ -234,6 +311,8 @@ function decodeToken(rawSchema: JsonSchema, token: string, name: string, baseId:
   // else anyway).
   if (schema.const !== undefined) return schema.const;
 
+  if (schema["x-fanta-unknown"] !== undefined) return decodeOrUnknown(schema, token, name, baseId);
+
   // String enum with `x-wire-ints`: the wire integer maps back to the
   // enum's string value.
   const enumValue = enumFromWireInt(schema, token, name);
@@ -242,7 +321,8 @@ function decodeToken(rawSchema: JsonSchema, token: string, name: string, baseId:
   const t = jsonType(schema);
   if (t === "array") {
     const items = schema.items ?? {};
-    return token === "" ? [] : token.split("&").map((v, i) => decodeToken(items, v, `${name}[${i}]`, baseId));
+    const sep = schema["x-fanta-separator"] ?? "&";
+    return token === "" ? [] : token.split(sep).map((v, i) => decodeToken(items, v, `${name}[${i}]`, baseId));
   }
   const bits = wireBits(schema);
   if (bits) {
@@ -310,19 +390,27 @@ export function toFantaArgs(
   schema: JsonSchema,
   packet: Record<string, unknown>,
 ): string[] {
+  if (isJsonOnly(schema)) {
+    throw new Error(`fanta: ${schema.title ?? "<packet>"} has no FantaCode form; encode it as JSON`);
+  }
   if (schema["x-fanta-codec"]) {
     return getCodec(schema["x-fanta-codec"]).encodeFanta(packet);
   }
 
   const baseId = typeof schema.$id === "string" ? schema.$id : "";
-  const args: string[] = [];
+  const args: (string | undefined)[] = []; // undefined is an optional property left out
   const props = schema.properties ?? {};
   for (const [name, sub] of Object.entries(props)) {
     if (name === "$header") continue;
     if (sub["x-fanta-suffix-of"]) continue; // suffix, packed onto the base slot
 
+    if (packet[name] === undefined && isOptional(schema, name, sub)) {
+      args.push(undefined);
+      continue;
+    }
+
     // Trailing array: greedy, fan out into one slot per element.
-    if (jsonType(sub) === "array") {
+    if (isGreedyArray(sub)) {
       const items = (packet[name] as unknown[] | undefined) ?? [];
       const elem = sub.items ?? {};
       for (const item of items) args.push(encodeToken(elem, item, baseId));
@@ -335,8 +423,8 @@ export function toFantaArgs(
       const sfxResolved = resolveRef(sfxSub, baseId);
       const base = encodeToken(sub, packet[name], baseId);
       const baseDef = resolveRef(sub, baseId).default;
-      if (packet[name] !== baseDef && packet[sfxName] !== sfxResolved.default) {
-        args.push(`${base}^${suffixWireOf(sfxResolved, packet[sfxName])}`);
+      if (packet[name] !== baseDef && hasSuffix(sfxResolved, packet[sfxName])) {
+        args.push(base + (sfxSub["x-fanta-suffix-separator"] ?? "^") + suffixWireOf(sfxResolved, packet[sfxName]));
       } else {
         args.push(base);
       }
@@ -345,7 +433,8 @@ export function toFantaArgs(
 
     args.push(encodeToken(sub, packet[name], baseId));
   }
-  return args;
+  while (args.length > 0 && args[args.length - 1] === undefined) args.pop();
+  return args.map((arg) => arg ?? "");
 }
 
 /**
@@ -356,6 +445,12 @@ export function fromFantaArgs(
   schema: JsonSchema,
   args: string[],
 ): Record<string, unknown> {
+  const title = schema.title ?? "<packet>";
+  if (isJsonOnly(schema)) throw new Error(`fanta: ${title} has no FantaCode form`);
+  const minSlots = schema["x-fanta-min-slots"] ?? 0;
+  if (args.length < minSlots) {
+    throw new Error(`fanta: ${title} needs at least ${minSlots} fields, got ${args.length}`);
+  }
   if (schema["x-fanta-codec"]) {
     return getCodec(schema["x-fanta-codec"]).decodeFanta(args);
   }
@@ -369,7 +464,7 @@ export function fromFantaArgs(
     if (name === "$header") continue;
     if (sub["x-fanta-suffix-of"]) continue; // suffix, decoded from the base slot
 
-    if (jsonType(sub) === "array") {
+    if (isGreedyArray(sub)) {
       const elem = sub.items ?? {};
       result[name] = args
         .slice(cursor)
@@ -384,12 +479,16 @@ export function fromFantaArgs(
     const entry = suffixOf(props, name);
     if (entry !== undefined) {
       const [sfxName, sfxSub] = entry;
-      const i = token.indexOf("^");
+      const sep = sfxSub["x-fanta-suffix-separator"] ?? "^";
+      const slot = unescapeFanta(token);
+      const i = slot.indexOf(sep);
+      result[name] = decodeToken(sub, i < 0 ? slot : slot.slice(0, i), name, baseId);
       if (i >= 0) {
-        result[name] = decodeToken(sub, token.slice(0, i), name, baseId);
-        result[sfxName] = decodeToken(sfxSub, token.slice(i + 1), sfxName, baseId);
-      } else {
-        result[name] = decodeToken(sub, token, name, baseId);
+        const suffix = slot.slice(i + sep.length);
+        const sfxResolved = resolveRef(sfxSub, baseId);
+        // The slot is already unescaped, so a text suffix is taken as it is.
+        const isText = jsonType(sfxResolved) === "string" && !wireInts(sfxResolved);
+        result[sfxName] = isText ? suffix : decodeToken(sfxSub, suffix, sfxName, baseId);
       }
       continue;
     }

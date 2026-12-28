@@ -224,7 +224,7 @@ describe("bidirectional MC", () => {
       name: "track3",
       char_id: 7,
       showname: "",
-      effects: { fade_in: false, fade_out: false, sync_position: false },
+      effects: { fade_in: false, fade_out: false, sync_position: false, no_repeat: false },
     });
   });
 });

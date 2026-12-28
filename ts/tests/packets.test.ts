@@ -27,6 +27,7 @@ describe("registry shape", () => {
         "CC", "CH", "CT", "DE", "EE", "HI", "HP",
         "ID", "MA", "MC", "MS", "PE", "RC", "RD", "RM", "RT", "ZZ", "askchaa",
         "CASEA", "SETCASE",
+        "AP", "CMD", "CML", "MEX", "PG", "PGP", "RP", "STL",
       ].sort(),
     );
   });
@@ -39,6 +40,8 @@ describe("registry shape", () => {
         "ID", "JD", "KB", "KK", "LE", "MC", "MS", "PN", "PR", "PU",
         "PV", "RMC", "RT", "SC", "SI", "SM", "SP", "TI",
         "ZZ", "decryptor", "CASEA", "ST",
+        "AP", "CML", "GP", "MEX", "MU", "PG", "PGI", "PGS", "SD", "STL",
+        "UM", "checkconnection",
       ].sort(),
     );
   });
@@ -80,9 +83,9 @@ describe("round-trips: scalar-only packets", () => {
 });
 
 describe("round-trips: optional-with-default packets", () => {
-  it("BN fills empty position when absent", () => {
+  it("BN leaves an absent position out", () => {
     const out = decode(s2cSchemas.BN, encode(s2cSchemas.BN, { background: "court" }, "fanta"));
-    expect(out).toEqual({ $header: "BN", background: "court", position: "" });
+    expect(out).toEqual({ $header: "BN", background: "court" });
   });
 
   it("RT decodes lenient wire forms", () => {

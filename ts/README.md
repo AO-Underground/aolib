@@ -96,6 +96,23 @@ name them; the session infers them). Low-level encode/decode and the
 header→schema registries live under `aolib-ts/wire`. Named imports
 (`import { server } from "aolib-ts"`) work too and are equivalent.
 
+A position (`Side`) is any text; `aolib.Side` has the known ones. A field that is
+neither required nor defaulted (`position` of `BN`; `custom_shout`, `blip_name` and
+`slide` of `MS`) is `undefined` when the packet leaves it out, which is not the same
+as empty.
+
+An MS to the client with fewer than 15 fields is refused. In the same MS, an
+unknown number in an enum field, a yes/no slot other than `1` and a number that is
+none read as AO2-Client treats them (`x-fanta-unknown` in the spec); only a
+`char_id` that is no number is refused.
+
+`GP` has no FantaCode form: encoding it as FantaCode throws, and a session reports a
+FantaCode frame with its header as unknown.
+
+`aolib.splitPlayerMark(frame)` splits Akashi's `@<player>#` mark off a FantaCode or
+JSON frame and returns `{ player, packet }`, without a `player` for an unmarked
+frame. `aolib.addPlayerMark(player, packet)` puts one in front.
+
 ```ts
 // Session factories, named for the REMOTE party. Pick the one that
 // matches who's on the other end; the typed surface follows.

@@ -79,12 +79,13 @@ export const PenaltyBar = {
 } as const;
 
 /** PU packet field selector: which playerlist datum the packet updates. */
-export type PlayerDataType = "ooc_name" | "char_name" | "showname" | "area_id";
+export type PlayerDataType = "ooc_name" | "char_name" | "showname" | "area_id" | "ipid";
 export const PlayerDataType = {
   ooc_name: "ooc_name",
   char_name: "char_name",
   showname: "showname",
   area_id: "area_id",
+  ipid: "ipid",
 } as const;
 
 /** PR packet update type: add or remove a player from the playerlist. */
@@ -115,8 +116,8 @@ export const ShoutModifier = {
   custom: "custom",
 } as const;
 
-/** Character position. Wire values are the lowercase 3-letter codes. */
-export type Side = "def" | "pro" | "hld" | "hlp" | "wit" | "jud" | "jur" | "sea";
+/** Character position. Free text, since custom backgrounds define their own; the known values are the lowercase 3-letter codes. */
+export type Side = "def" | "pro" | "hld" | "hlp" | "wit" | "jud" | "jur" | "sea" | (string & {});
 export const Side = {
   def: "def",
   pro: "pro",
